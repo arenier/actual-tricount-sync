@@ -1,7 +1,7 @@
 // Keeps every pinned version moving: one grouped pull request a month, merged by hand.
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
-  extends: ['config:recommended', ':semanticCommitTypeAll(build)'],
+  extends: ['config:recommended', ':semanticCommits', ':semanticCommitTypeAll(build)'],
   timezone: 'Europe/Paris',
   schedule: ['* * 1 * *'],
   prHourlyLimit: 0,

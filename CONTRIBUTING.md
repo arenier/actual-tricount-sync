@@ -7,6 +7,7 @@ them with `mise install`.
 
 ```bash
 yarn
+git config core.hooksPath .githooks # once: checks the message of each commit
 yarn check                         # oxlint, oxfmt, tsrs (types), vitest (unit tests)
 yarn playwright install chromium   # once, before the first end-to-end tests
 yarn e2e                           # playwright
@@ -72,8 +73,8 @@ the closest `testing/` folder.
   `recognizes an interrupted creation`. Unit tests never use the network.
 - **Test data is invented.** No real expense, name or link, ever.
 - **Versions are pinned exactly**, and GitHub actions to a commit SHA. Renovate moves them monthly.
-- **Commits follow [Conventional Commits](https://www.conventionalcommits.org)**. Pull requests are
-  squashed: the title becomes the commit.
+- **Commits follow [Conventional Commits](https://www.conventionalcommits.org)**, which commitlint
+  checks. Pull requests are squashed: the title becomes the commit.
 
 What a tool can check, `yarn check` checks. The CI runs the same commands.
 
