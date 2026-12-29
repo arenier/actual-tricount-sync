@@ -1,0 +1,7 @@
+*
+!.yarnrc.yml
+!package.json
+!yarn.lock
+!src
+**/*.spec.ts
+**/testing

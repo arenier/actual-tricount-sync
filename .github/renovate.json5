@@ -1,0 +1,50 @@
+// Keeps every pinned version moving: one grouped pull request a month, merged by hand.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended', ':semanticCommitTypeAll(build)'],
+  timezone: 'Europe/Paris',
+  schedule: ['* * 1 * *'],
+  prHourlyLimit: 0,
+  automerge: false,
+
+  // A hijacked release is usually found and pulled within days.
+  minimumReleaseAge: '7 days',
+  // Security fixes wait for neither.
+  osvVulnerabilityAlerts: true,
+  lockFileMaintenance: { enabled: true, schedule: ['* * 1 * *'] },
+
+  packageRules: [
+    {
+      description: 'One pull request a month for everything that is not a major',
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'digest', 'pinDigest'],
+      groupName: 'non-major dependencies',
+    },
+    {
+      description: 'A major waits for a tick in the Dependency Dashboard issue',
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
+    },
+    {
+      description: 'A budget opened by a newer Actual can only be read by a version as recent',
+      matchPackageNames: ['@actual-app/*'],
+      groupName: 'actual',
+      schedule: ['at any time'],
+      minimumReleaseAge: '2 days',
+    },
+    {
+      description: 'On npm, `yarn` is Yarn Classic: stay on the 4.x line',
+      matchPackageNames: ['yarn', '@yarnpkg/cli-dist'],
+      allowedVersions: '/^4\\./',
+    },
+  ],
+
+  customManagers: [
+    {
+      customType: 'regex',
+      description: 'Yarn installed in the Docker image',
+      managerFilePatterns: ['/^docker/Dockerfile$/'],
+      matchStrings: ['npm install -g (?<depName>@yarnpkg/cli-dist)@(?<currentValue>[\\d.]+)'],
+      datasourceTemplate: 'npm',
+    },
+  ],
+}

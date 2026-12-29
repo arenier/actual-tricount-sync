@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One run per ref: a new push cancels the one already in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: yarn install --immutable
+      - run: yarn check
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - run: yarn install --immutable
+      - run: yarn playwright install --with-deps --only-shell chromium
+      - run: yarn e2e
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --file docker/Dockerfile --tag sync .
+      - name: the image refuses to start without a password
+        run: |
+          set -euo pipefail
+          settings=(
+            -e ACTUAL_URL=http://actual.invalid -e ACTUAL_PASSWORD=x -e ACTUAL_BUDGET=x
+            -e TRICOUNT_LINK=tEXAMPLE -e TRICOUNT_MEMBER=x -e SYNC_SINCE=2026-01-01
+          )
+          if output=$(docker run --rm "${settings[@]}" sync 2>&1); then
+            echo "::error::the image started without APP_PASSWORD"
+            exit 1
+          fi
+          grep -q APP_PASSWORD <<< "$output"
+      - name: the image starts and answers
+        run: |
+          set -euo pipefail
+          docker run --detach --name sync --publish 8765:8765 \
+            -e ACTUAL_URL=http://actual.invalid -e ACTUAL_PASSWORD=x -e ACTUAL_BUDGET=x \
+            -e TRICOUNT_LINK=tEXAMPLE -e TRICOUNT_MEMBER=x -e SYNC_SINCE=2026-01-01 \
+            -e APP_PASSWORD=long-enough-password sync
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8765/health
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:8765/)" = 401

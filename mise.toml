@@ -1,0 +1,11 @@
+# The toolchain, pinned in one place: `mise install` sets it up, and the CI installs from this file.
+# The Dockerfile keeps its own copy. The commands are in package.json.
+
+[tools]
+node = "26.15.1"
+# Yarn 4: on npm, `yarn` is still Yarn Classic.
+"npm:@yarnpkg/cli-dist" = "4.18.0"
+
+[settings]
+# On "auto", mise may pick an installer that leaves no `yarn` on the PATH.
+npm.package_manager = "npm"
