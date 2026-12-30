@@ -16,6 +16,7 @@
   "section.to_tricount.help": "Every member will see them.",
   "section.to_actual": "Missing from Actual, will be created",
   "section.to_actual.help": "Your share, in the Tricount account. The category follows your Actual rules.",
+  "section.doubtful": "Probable duplicates, to settle on the page",
   "section.updates": "Changed in Tricount",
   "section.updates.help": "Actual will be updated.",
   "section.pending": "For you to settle",

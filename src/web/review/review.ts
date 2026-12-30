@@ -1,12 +1,8 @@
 /** Between the plan and the page: the form into decisions, the plan into rows. */
 
 import type { Translator } from '../../i18n/translator.ts';
-import {
-  candidatesFor,
-  coupleKey,
-  findLookalike,
-  haveUnrelatedNames,
-} from '../../planning/matching.ts';
+import { doubtsOf } from '../../planning/doubts.ts';
+import { candidatesFor, coupleKey, haveUnrelatedNames } from '../../planning/matching.ts';
 import type { Entry, Line, Operation, Pair } from '../../planning/operations.ts';
 import {
   actualCreationKey,
@@ -104,7 +100,19 @@ export interface FormState {
 
 export function toReview(plan: Plan, decisions: Decisions, form: FormState): Review {
   const corrections = standaloneCorrections(plan);
-  const toCreationRow = creationRows(decisions, form);
+  const doubts = doubtsOf(plan, decisions);
+  const toCreationRow = (
+    key: string,
+    operation: Operation,
+    others: readonly Operation[],
+  ): CreationRow => {
+    const lookalike = doubts.get(key)?.lookalike;
+    return {
+      box: toBox(key, form, lookalike === undefined),
+      lookalike,
+      candidates: candidatesFor(operation, others).slice(0, MAX_CANDIDATES),
+    };
+  };
   return {
     identical: plan.links.map(({ line, entry }) => ({
       line,
@@ -140,22 +148,6 @@ export function toReview(plan: Plan, decisions: Decisions, form: FormState): Rev
 
 function toBox(key: string, { shown, ticked }: FormState, isSafe = true): Box {
   return { key, isTicked: ticked.has(key) || (isSafe && !shown.has(key)), isRemembered: isSafe };
-}
-
-function creationRows({ separated }: Decisions, form: FormState) {
-  return (key: string, operation: Operation, others: readonly Operation[]): CreationRow => {
-    const doubts = others.filter(
-      (other) =>
-        !separated.has(coupleKey(operation.id, other.id)) &&
-        !separated.has(coupleKey(other.id, operation.id)),
-    );
-    const lookalike = findLookalike(operation, doubts);
-    return {
-      box: toBox(key, form, lookalike === undefined),
-      lookalike,
-      candidates: candidatesFor(operation, others).slice(0, MAX_CANDIDATES),
-    };
-  };
 }
 
 /** Only what is matched to nothing can still be linked. */

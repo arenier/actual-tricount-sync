@@ -11,6 +11,7 @@ import type { Translator } from '../i18n/translator.ts';
 import type { Cents, Day } from '../planning/operations.ts';
 import { isEmpty, keepOnly } from '../planning/plan.ts';
 import type { Decisions, Plan } from '../planning/plan.ts';
+import { doubtsOf, withoutDoubts } from '../planning/doubts.ts';
 import { makePlan } from '../planning/planner.ts';
 import type { Situation } from '../planning/planner.ts';
 import type { Settings } from '../settings/settings.ts';
@@ -34,7 +35,7 @@ export interface Confirmation {
   readonly since: Day;
   readonly decisions: Decisions;
   readonly translator: Translator;
-  /** Limits the plan to these actions; without it, everything is done. */
+  /** Limits the plan to these actions; without it, everything but the doubts is done. */
   readonly keys?: ReadonlySet<string>;
 }
 
@@ -87,7 +88,10 @@ export class Synchronizer implements Synchronization {
       withAccount(this.#actual, async (account) => {
         const { snapshot, registry } = await this.#readBoth(account);
         const everything = makePlan(snapshot, since, decisions);
-        const plan = keys === undefined ? everything : keepOnly(everything, keys);
+        const plan =
+          keys === undefined
+            ? withoutDoubts(everything, doubtsOf(everything, decisions))
+            : keepOnly(everything, keys);
         if (plan.tricountCreations.length > 0) {
           const entries = plan.tricountCreations.map((creation) =>
             toNewEntry(creation, translator.creation(creation), registry),

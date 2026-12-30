@@ -107,7 +107,8 @@ duplicates, even after an interruption.
 
 ## Command line
 
-`preview` prints what would be done, `apply` does it all without review:
+`preview` prints what would be done, `apply` does it all without review. Probable duplicates are left
+out: only the page can settle them.
 
 ```bash
 yarn start preview

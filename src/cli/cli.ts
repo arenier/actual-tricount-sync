@@ -7,6 +7,7 @@ import { serve } from '@hono/node-server';
 import { isLanguage } from '../i18n/messages.ts';
 import { Translator } from '../i18n/translator.ts';
 import { NO_DECISIONS } from '../planning/plan.ts';
+import { doubtsOf } from '../planning/doubts.ts';
 import { makePlan } from '../planning/planner.ts';
 import { printBalances, printPlan } from './report.ts';
 import { DEFAULTS, readSettings } from '../settings/settings.ts';
@@ -114,7 +115,8 @@ async function run(
     decisions = { ...NO_DECISIONS, answers: new Map() };
   }
   const snapshot = await synchronizer.read();
-  printPlan(makePlan(snapshot, since, decisions), t);
+  const plan = makePlan(snapshot, since, decisions);
+  printPlan(plan, t, doubtsOf(plan, decisions));
   printBalances(snapshot, t);
   if (command === 'preview') {
     console.log(t.text('nothing_written'));

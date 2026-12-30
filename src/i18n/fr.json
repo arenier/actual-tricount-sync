@@ -16,6 +16,7 @@
   "section.to_tricount.help": "Visibles par tous les participants.",
   "section.to_actual": "Absentes d’Actual, seront créées",
   "section.to_actual.help": "Votre part, dans le compte Tricount. La catégorie suit vos règles Actual.",
+  "section.doubtful": "Doublons probables, à trancher sur l’écran de vérification",
   "section.updates": "Modifiées dans Tricount",
   "section.updates.help": "Actual sera mis à jour.",
   "section.pending": "À vous de trancher",

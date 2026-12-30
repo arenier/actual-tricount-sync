@@ -26,6 +26,7 @@ src/
     matching.ts        which operations are the same, which look alike
     plan.ts            what to write, what waits for the user
     planner.ts         builds the plan
+    doubts.ts          creations that look like a duplicate
   adapters/          the outside world: one folder per service, each the only one to talk to it
     tricount/          api.ts holds the protocol, entries.ts translates it
     actual/            budget.ts opens it, account.ts reads and writes, transactions.ts translates

@@ -25,6 +25,26 @@ test('syncs with three members', async ({ world }) => {
   expect(world.tricount.received).toHaveLength(2);
 });
 
+test('leaves out probable duplicates', async ({ world }) => {
+  await world.seed(
+    { type: 'split', date: '2026-12-03', name: 'Bistro', amount: -2000, share: 1500 },
+    { type: 'split', date: '2026-12-04', name: 'Bookshop', amount: -2400, share: 1200 },
+  );
+  world.tricount.add({
+    label: 'Lunch',
+    amount: '-20.50',
+    payer: 'Alex',
+    shares: { Alex: '-5.20', Léa: '-15.30' },
+    day: '2026-12-03',
+  });
+  const preview = await world.run('preview');
+  expect(preview.stdout).toContain('Missing from Tricount, will be created (1)');
+  expect(preview.stdout).toMatch(/Probable duplicates.* \(1\)\n.*Bistro {2}<\?> {2}.*Lunch/u);
+
+  expect(await world.run('apply')).toMatchObject({ exitCode: 0 });
+  expect(world.tricount.received).toMatchObject([{ description: 'Bookshop' }]);
+});
+
 test('explains an answer it cannot read', async ({ world }) => {
   const { exitCode, stderr } = await world.run('apply', '--answer', 'Tom');
   expect(exitCode).toBe(1);

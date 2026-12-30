@@ -56,11 +56,42 @@ function wordsOf(text: string): Set<string> {
   return new Set(ascii.match(/[a-z0-9]{3,}/gu));
 }
 
+function nameOf(operation: Operation): string {
+  return operation.side === 'actual' ? (operation.payee ?? '') : operation.label;
+}
+
 /** True when the names share no word; a bare transfer has no name to compare. */
 export function haveUnrelatedNames({ line, entry }: Pair): boolean {
-  const lineWords = wordsOf(line.payee ?? '');
-  const entryWords = wordsOf(entry.label);
+  const lineWords = wordsOf(nameOf(line));
+  const entryWords = wordsOf(nameOf(entry));
   return lineWords.size > 0 && entryWords.size > 0 && lineWords.isDisjointFrom(entryWords);
+}
+
+function haveCommonWord(a: Operation, b: Operation): boolean {
+  return !wordsOf(nameOf(a)).isDisjointFrom(wordsOf(nameOf(b)));
+}
+
+function areClose(a: Operation, b: Operation): boolean {
+  return daysBetween(a.day, b.day) <= MATCH_WINDOW;
+}
+
+/** A sign typed the wrong way round on one side. */
+function areOpposite(a: Operation, b: Operation): boolean {
+  return Math.abs(a.amount + b.amount) <= 1 && areClose(a, b);
+}
+
+/** One payment entered as two operations on the other side. */
+function isHalfOf(operation: Operation, half: Operation, others: readonly Operation[]): boolean {
+  return (
+    areClose(operation, half) &&
+    haveCommonWord(operation, half) &&
+    others.some(
+      (other) =>
+        other !== half &&
+        areClose(operation, other) &&
+        Math.abs(half.amount + other.amount - operation.amount) <= 1,
+    )
+  );
 }
 
 /** Unmatched operations of the other side, the most similar first. */
@@ -69,19 +100,29 @@ export function candidatesFor(operation: Operation, others: readonly Operation[]
   const dayGap = (other: Operation) => daysBetween(operation.day, other.day);
   return others
     .filter(
-      (other) => dayGap(other) <= LOOKALIKE_WINDOW && operation.amount > 0 === other.amount > 0,
+      (other) =>
+        (dayGap(other) <= LOOKALIKE_WINDOW && operation.amount > 0 === other.amount > 0) ||
+        areOpposite(operation, other),
     )
     .toSorted((a, b) => amountGap(a) - amountGap(b) || dayGap(a) - dayGap(b));
 }
 
-/** A probable duplicate: same amount at a distant date, or a close amount at a close date. */
+/**
+ * A probable duplicate: the same amount at a distant date, or at a close date a close amount, the
+ * opposite amount or a part of it.
+ */
 export function findLookalike(
   operation: Operation,
   others: readonly Operation[],
 ): Operation | undefined {
-  return candidatesFor(operation, others).find((other) => {
+  const candidates = candidatesFor(operation, others);
+  return candidates.find((other) => {
     const gap = Math.abs(operation.amount - other.amount);
-    const isClose = daysBetween(operation.day, other.day) <= MATCH_WINDOW;
-    return gap <= 1 || (isClose && gap * 5 <= Math.abs(operation.amount));
+    return (
+      gap <= 1 ||
+      (areClose(operation, other) && gap * 5 <= Math.abs(operation.amount)) ||
+      areOpposite(operation, other) ||
+      isHalfOf(operation, other, candidates)
+    );
   });
 }
