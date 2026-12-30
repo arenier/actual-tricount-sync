@@ -81,6 +81,8 @@ export interface Plan {
   readonly pending: readonly Pending[];
   readonly unmatchedLines: readonly Line[];
   readonly unmatchedEntries: readonly Entry[];
+  /** What Actual counts more than Tricount before the start date: this plan leaves it as it is. */
+  readonly olderGap: Cents;
 }
 
 export function isEmpty(plan: Plan): boolean {
@@ -155,6 +157,7 @@ export function keepOnly(plan: Plan, keys: ReadonlySet<string>): Plan {
     pending: [],
     unmatchedLines: [],
     unmatchedEntries: [],
+    olderGap: plan.olderGap,
   };
 }
 

@@ -73,3 +73,14 @@ export function daysBetween(a: Day, b: Day): number {
 export function daysBefore(day: Day, days: number): Day {
   return Temporal.PlainDate.from(day).subtract({ days }).toString();
 }
+
+/** What the lines count more than the entries, among those that precede this day. */
+export function gapBefore(
+  day: Day,
+  lines: ReadonlyMap<string, Line>,
+  entries: ReadonlyMap<string, Entry>,
+): Cents {
+  const totalOf = (operations: Iterable<Operation>) =>
+    [...operations].reduce((sum, { day: d, amount }) => (d < day ? sum + amount : sum), 0);
+  return totalOf(lines.values()) - totalOf(entries.values());
+}

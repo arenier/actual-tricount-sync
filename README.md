@@ -102,8 +102,8 @@ account was last settled, or the day the Tricount was created.
 4. Settle the last section, or leave it for later.
 5. Confirm. Both sides are read again first: a line whose amount changed meanwhile is skipped.
 
-The gap between both balances, at the top, tells what is left. Running it again never creates
-duplicates, even after an interruption.
+The gap at the top tells what is left since the start date; what differs before it is told apart.
+Running it again never creates duplicates, even after an interruption.
 
 ## Command line
 

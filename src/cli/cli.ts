@@ -117,7 +117,7 @@ async function run(
   const snapshot = await synchronizer.read();
   const plan = makePlan(snapshot, since, decisions);
   printPlan(plan, t, doubtsOf(plan, decisions));
-  printBalances(snapshot, t);
+  printBalances(snapshot, plan, since, t);
   if (command === 'preview') {
     console.log(t.text('nothing_written'));
   }

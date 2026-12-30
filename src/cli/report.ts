@@ -4,7 +4,7 @@ import type { Translator } from '../i18n/translator.ts';
 import { withoutDoubts } from '../planning/doubts.ts';
 import type { Doubts } from '../planning/doubts.ts';
 import { refOf } from '../planning/operations.ts';
-import type { Operation } from '../planning/operations.ts';
+import type { Day, Operation } from '../planning/operations.ts';
 import { isEmpty } from '../planning/plan.ts';
 import type { Creation, Pending, Plan } from '../planning/plan.ts';
 import type { Snapshot } from '../sync/synchronizer.ts';
@@ -68,15 +68,21 @@ export function printPlan(plan: Plan, t: Translator, doubts: Doubts = new Map())
 
 export function printBalances(
   { anomalies, actualBalance, tricountBalance }: Snapshot,
+  { olderGap }: Plan,
+  since: Day,
   t: Translator,
 ): void {
   for (const { label, day, gap } of anomalies) {
     console.error(t.text('anomaly', { label, day: t.day(day), gap: t.money(gap) }));
   }
+  const day = t.day(since);
   const balances = [
     `${t.text('balance.actual')} ${t.signed(actualBalance)}`,
     `${t.text('balance.tricount')} ${t.signed(tricountBalance)}`,
-    `${t.text('balance.gap')} ${t.signed(actualBalance - tricountBalance)}`,
+    `${t.text('balance.gap', { day })} ${t.signed(actualBalance - tricountBalance - olderGap)}`,
   ];
   console.log(`\n${balances.join('   ')}`);
+  if (olderGap !== 0) {
+    console.log(t.text('balance.older', { day, gap: t.signed(olderGap) }));
+  }
 }

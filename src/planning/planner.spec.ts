@@ -230,6 +230,22 @@ describe('makePlan', () => {
       expect(planOf({ entries, lines: [aLine('a', -300)] }).links).toStrictEqual([]);
     });
 
+    it.each([
+      { days: 60, lines: [500], entries: [-200], expected: 700 },
+      { days: 33, lines: [500], entries: [-200], expected: 700 },
+      { days: 33, lines: [500], entries: [500], expected: 0 },
+      { days: 30, lines: [500], entries: [-200], expected: 0 },
+    ])('tells the gap that is $days days old: $expected', ({ days, lines, entries, expected }) => {
+      const day = daysBefore(DAY, days);
+      const plan = planOf({
+        lines: lines.map((amount) => aLine('a', amount, { day })),
+        entries: entries.map((amount) => anEntry('e', amount, { day })),
+      });
+
+      expect(plan.olderGap).toBe(expected);
+      expect(keepOnly(plan, new Set()).olderGap).toBe(expected);
+    });
+
     it('ignores what precedes the start date', () => {
       const day = daysBefore(DAY, 60);
       const plan = planOf({

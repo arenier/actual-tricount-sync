@@ -14,7 +14,7 @@ test('syncs with three members', async ({ world }) => {
 
   const done = await world.run('apply', '--answer', `${ref}=Tom`);
   expect(done).toMatchObject({ exitCode: 0, stderr: '' });
-  expect(done.stdout).toContain('Gap €0.00');
+  expect(done.stdout).toContain('Gap since Nov 20, 2026 €0.00');
   expect(world.tricount.operations).toMatchObject([
     { label: 'Supermarket', shares: { Alex: '-10.00', Léa: '-10.00', Tom: '-10.00' } },
     { label: 'Reimbursement', shares: { Tom: '15.00' } },
@@ -23,6 +23,16 @@ test('syncs with three members', async ({ world }) => {
   const again = await world.run('apply');
   expect(again.stdout).toContain('Everything is up to date');
   expect(world.tricount.received).toHaveLength(2);
+});
+
+test('tells apart the gap that precedes the start date', async ({ world }) => {
+  await world.seed(
+    { type: 'split', date: '2026-10-02', name: 'Garage', amount: -9000, share: 4500 },
+    { type: 'split', date: '2026-12-04', name: 'Bookshop', amount: -2400, share: 1200 },
+  );
+  const { stdout } = await world.run('preview');
+  expect(stdout).toContain('Gap since Nov 20, 2026 +€12.00');
+  expect(stdout).toContain('Another gap of +€45.00 comes from before Nov 20, 2026');
 });
 
 test('leaves out probable duplicates', async ({ world }) => {

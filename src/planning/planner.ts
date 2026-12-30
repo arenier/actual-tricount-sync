@@ -6,7 +6,7 @@
  */
 
 import { coupleKey, match, MATCH_WINDOW } from './matching.ts';
-import { daysBefore, daysBetween, goesThroughMyBank, refOf } from './operations.ts';
+import { daysBefore, daysBetween, gapBefore, goesThroughMyBank, refOf } from './operations.ts';
 import type { Cents, Day, Entry, Line, Pair, Split } from './operations.ts';
 import { ADVANCE, creationId } from './plan.ts';
 import type { Creation, Decisions, Pending, Plan, Reason } from './plan.ts';
@@ -146,6 +146,7 @@ class Planner {
   readonly #corrections: Pair[] = [];
   readonly #deletions: Line[] = [];
   readonly #pending: Pending[] = [];
+  #olderGap: Cents = 0;
 
   constructor(situation: Situation, since: Day, decisions: Decisions) {
     this.#situation = situation;
@@ -161,6 +162,7 @@ class Planner {
     this.#linkIdentical();
     const unmatchedLines = [...this.#freeLines.values()].toSorted(byDay);
     const unmatchedEntries = [...this.#freeEntries.values()].toSorted(byDay);
+    this.#olderGap += gapBefore(this.#since, this.#freeLines, this.#freeEntries);
     const tricountCreations = this.#createInTricount(unmatchedLines);
     const actualCreations = this.#createInActual();
     return {
@@ -172,6 +174,7 @@ class Planner {
       pending: this.#pending,
       unmatchedLines,
       unmatchedEntries,
+      olderGap: this.#olderGap,
     };
   }
 
@@ -210,6 +213,7 @@ class Planner {
   /** The margin lets a pair be linked across the start date. */
   #forgetWhatIsTooOld(): void {
     const earliest = daysBefore(this.#since, MATCH_WINDOW);
+    this.#olderGap += gapBefore(earliest, this.#freeLines, this.#freeEntries);
     for (const line of this.#freeLines.values()) {
       if (line.day < earliest) {
         this.#freeLines.delete(line.id);

@@ -72,7 +72,7 @@ export function reviewContent(page: ReviewPage, t: Translator): Html {
   const isUpToDate = isEmpty(plan) && review.pending.length === 0;
   return html`${summary === undefined ? '' : html`<p class="message" role="status">${summary}</p>`}
     <p class="muted">${t.text('intro', { title: snapshot.title, member: snapshot.me })}</p>
-    ${balances(snapshot, t)}
+    ${balances(page, t)}
     <form method="get">
       <label class="muted">
         ${t.text('since')} <input type="date" name="since" value="${since}" />
@@ -89,17 +89,26 @@ export function reviewContent(page: ReviewPage, t: Translator): Html {
     </form>`;
 }
 
-function balances({ actualBalance, tricountBalance, anomalies }: Snapshot, t: Translator): Html {
+function balances({ snapshot, plan, since }: ReviewPage, t: Translator): Html {
+  const { actualBalance, tricountBalance, anomalies } = snapshot;
+  const start = t.day(since);
   const amounts = [
     [t.text('balance.actual'), actualBalance],
     [t.text('balance.tricount'), tricountBalance],
-    [t.text('balance.gap'), actualBalance - tricountBalance],
+    [t.text('balance.gap', { day: start }), actualBalance - tricountBalance - plan.olderGap],
   ] as const;
   return html`<div class="balances">
       ${amounts.map(
         ([name, amount]) => html`<p class="muted">${name} <b>${t.signed(amount)}</b></p>`,
       )}
     </div>
+    ${
+      plan.olderGap === 0
+        ? ''
+        : html`<p class="muted">
+            ${t.text('balance.older', { day: start, gap: t.signed(plan.olderGap) })}
+          </p>`
+    }
     ${anomalies.map(({ label, day, gap }) => {
       const text = t.text('anomaly', { label, day: t.day(day), gap: t.money(gap) });
       return html`<p class="warning">${text}</p>`;

@@ -27,6 +27,7 @@ class InMemorySynchronizer implements Synchronization {
     aSplitLine('b', 1600, -3200),
     aTransfer('c', 2000),
   ];
+  actualBalance = 0;
   error: Error | undefined;
   whileReading: () => Promise<void | null> = async () => {};
   readonly applied: Plan[] = [];
@@ -44,7 +45,7 @@ class InMemorySynchronizer implements Synchronization {
       lines: this.lines,
       deletedLinks: new Set(),
       anomalies: [],
-      actualBalance: 0,
+      actualBalance: this.actualBalance,
       tricountBalance: 0,
     };
   }
@@ -258,6 +259,14 @@ describe('createApp', () => {
 
     expect(html).toContain('&lt;script&gt;alert(1)');
     expect(html).not.toContain('<script>alert(1)');
+  });
+
+  it('tells apart the gap that precedes the start date', async () => {
+    synchronizer.lines = [aLine('old', 500, { day: '2026-01-10' })];
+    synchronizer.actualBalance = 500;
+
+    await expect(open()).resolves.toContain('Another gap of +€5.00 comes from before Nov 20, 2026');
+    await expect(open('?since=2026-01-01')).resolves.not.toContain('Another gap');
   });
 
   it('obeys the start date of the address', async () => {
