@@ -17,7 +17,8 @@ import type { Settings } from '../settings/settings.ts';
 import { SyncError } from '../sync/sync-error.ts';
 import type { Synchronization } from '../sync/synchronizer.ts';
 import { accessGuard, createFormToken, isSame, securityHeaders } from './guards.ts';
-import { errorPage, reviewPage } from './review/page.ts';
+import type { Html } from './review/fields.ts';
+import { errorContent, pageInTwoSteps, reviewContent, wholePage } from './review/page.ts';
 import { readDecisions, summarize, toReview } from './review/review.ts';
 import type { FormState } from './review/review.ts';
 
@@ -57,6 +58,19 @@ export function createApp(synchronizer: Synchronization, settings: AppSettings):
   return app;
 }
 
+interface Failure {
+  readonly content: Html;
+  readonly status: 500 | 502;
+}
+
+function explain(error: unknown, since: Day, t: Translator): Failure {
+  if (error instanceof SyncError) {
+    return { content: errorContent(error, since, t), status: 502 };
+  }
+  console.error(error);
+  return { content: errorContent(new SyncError('unexpected'), since, t), status: 500 };
+}
+
 class ReviewRoutes {
   readonly #synchronizer: Synchronization;
   readonly #settings: AppSettings;
@@ -77,9 +91,16 @@ class ReviewRoutes {
     const summary = this.#summaries.get(done);
     this.#summaries.delete(done);
     const form = { shown: new Set<string>(), ticked: new Set<string>() };
-    return this.#orErrorPage(c, since, async () =>
-      this.#show(c, { since, decisions: NO_DECISIONS, form, summary }),
-    );
+    const t = translatorFor(c, this.#settings.currency);
+    // The status is sent before the outcome is known: only the page tells an error.
+    const read = async () => {
+      try {
+        return await this.#show({ since, decisions: NO_DECISIONS, form, summary }, t);
+      } catch (error) {
+        return explain(error, since, t).content;
+      }
+    };
+    return c.body(pageInTwoSteps(read, t), 200, { 'Content-Type': 'text/html; charset=UTF-8' });
   }
 
   async submit(c: Context): Promise<Response> {
@@ -90,48 +111,42 @@ class ReviewRoutes {
     const since = this.#sinceIn(form);
     const decisions = readDecisions(form);
     const ticked = new Set(form.getAll('key'));
-    if (form.get('action') === 'apply') {
-      return this.#orErrorPage(c, since, async () => this.#apply(c, since, decisions, ticked));
+    const t = translatorFor(c, this.#settings.currency);
+    try {
+      if (form.get('action') === 'apply') {
+        const done = await this.#apply(since, decisions, ticked, t);
+        // Redirecting: reloading the page does not send the form again.
+        return c.redirect(`/?${new URLSearchParams({ since, done }).toString()}`, 303);
+      }
+      const shown = new Set(form.getAll('shown'));
+      const view = { since, decisions, form: { shown, ticked }, reuse: true };
+      return await c.html(wholePage(await this.#show(view, t), t));
+    } catch (error) {
+      const { content, status } = explain(error, since, t);
+      return c.html(wholePage(content, t), status);
     }
-    const shown = new Set(form.getAll('shown'));
-    return this.#orErrorPage(c, since, async () =>
-      this.#show(c, { since, decisions, form: { shown, ticked }, reuse: true }),
-    );
   }
 
-  async #show(c: Context, { since, decisions, form, summary, reuse }: View): Promise<Response> {
+  async #show({ since, decisions, form, summary, reuse }: View, t: Translator): Promise<Html> {
     const snapshot = await this.#synchronizer.read({ reuse: reuse === true });
     const plan = makePlan(snapshot, since, decisions);
     const review = toReview(plan, decisions, form);
-    const page = { snapshot, plan, review, decisions, since, summary, formToken: this.#formToken };
-    return c.html(reviewPage(page, translatorFor(c, this.#settings.currency)));
+    const formToken = this.#formToken;
+    return reviewContent({ snapshot, plan, review, decisions, since, summary, formToken }, t);
   }
 
+  /** Returns the id of the summary to show. */
   async #apply(
-    c: Context,
     since: Day,
     decisions: Decisions,
     ticked: ReadonlySet<string>,
-  ): Promise<Response> {
-    const translator = translatorFor(c, this.#settings.currency);
+    translator: Translator,
+  ): Promise<string> {
     const done = await this.#synchronizer.apply({ since, decisions, translator, keys: ticked });
     const id = randomUUID();
     const dropped = ticked.difference(keysOf(done)).size;
     this.#summaries.set(id, summarize(done, dropped, translator));
-    // Redirecting: reloading the page does not send the form again.
-    return c.redirect(`/?${new URLSearchParams({ since, done: id }).toString()}`, 303);
-  }
-
-  async #orErrorPage(c: Context, since: Day, work: () => Promise<Response>): Promise<Response> {
-    try {
-      return await work();
-    } catch (error) {
-      if (error instanceof SyncError) {
-        const t = translatorFor(c, this.#settings.currency);
-        return c.html(errorPage(error, since, t), 502);
-      }
-      throw error;
-    }
+    return id;
   }
 
   #sinceIn(source: URLSearchParams): Day {

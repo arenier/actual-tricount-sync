@@ -73,6 +73,8 @@ export class FakeTricount {
   isBlocked = false;
   /** Records the operation, then answers 500. */
   failsAfterWriting = false;
+  /** Runs before the operations are answered. */
+  whileReading: () => Promise<void> = async () => {};
   /** Runs before a creation is answered. */
   whileCreating: () => Promise<void> = async () => {};
   readonly #sessions = new Set<string>();
@@ -136,6 +138,8 @@ export class FakeTricount {
     let answer: object;
     if (url.pathname.endsWith('/registry-entry')) {
       await this.whileCreating();
+    } else if (url.pathname.endsWith('/registry')) {
+      await this.whileReading();
     }
     try {
       answer = { Response: this.#answer(`${request.method}`, url, body, session) };

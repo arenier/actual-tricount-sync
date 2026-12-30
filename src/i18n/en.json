@@ -1,5 +1,7 @@
 {
   "title": "Tricount sync",
+  "loading": "Reading Actual and Tricount… This can take a few seconds.",
+  "applying": "Writing to Actual and Tricount… Keep this page open.",
   "intro": "“{title}” and the Actual account, seen by {member}. Nothing is written until you confirm.",
   "balance.actual": "Actual balance",
   "balance.tricount": "Tricount balance",
@@ -97,6 +99,7 @@
   "error.tricount_status": "The Tricount API answered {status}.",
   "error.tricount_unexpected": "Tricount answered in an unknown format. Update actual-tricount-sync.",
   "error.tricount_unreachable": "The Tricount API cannot be reached ({detail}).",
+  "error.unexpected": "Unexpected error. The details are in the terminal, or in the logs of the container.",
   "serving": "Review page: {url} (Ctrl+C to stop)",
   "applied": "Applied. Remaining:",
   "nothing_written": "Preview: nothing was written."

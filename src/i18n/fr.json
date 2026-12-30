@@ -1,5 +1,7 @@
 {
   "title": "Synchro Tricount",
+  "loading": "Lecture d’Actual et de Tricount… Cela peut prendre quelques secondes.",
+  "applying": "Écriture dans Actual et Tricount… Gardez cette page ouverte.",
   "intro": "« {title} » et le compte Actual, vus par {member}. Rien n’est écrit avant votre validation.",
   "balance.actual": "Solde Actual",
   "balance.tricount": "Solde Tricount",
@@ -97,6 +99,7 @@
   "error.tricount_status": "L’API Tricount a répondu {status}.",
   "error.tricount_unexpected": "Tricount a répondu dans un format inconnu. Mettez actual-tricount-sync à jour.",
   "error.tricount_unreachable": "L’API Tricount est injoignable ({detail}).",
+  "error.unexpected": "Erreur inattendue. Les détails sont dans le terminal, ou dans les journaux du conteneur.",
   "serving": "Écran de vérification : {url} (Ctrl+C pour arrêter)",
   "applied": "C’est fait. Reste :",
   "nothing_written": "Simulation : rien n’a été écrit."

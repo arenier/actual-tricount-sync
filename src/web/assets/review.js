@@ -32,6 +32,12 @@ function refreshCounts(parent) {
   }
 }
 
+/** @param {boolean} isApplying */
+function showProgress(isApplying) {
+  document.querySelector('[data-applying]')?.toggleAttribute('hidden', !isApplying);
+  document.querySelector('.counts')?.toggleAttribute('hidden', isApplying);
+}
+
 if (form instanceof HTMLFormElement) {
   form.addEventListener('change', ({ target }) => {
     if (target instanceof HTMLSelectElement && target.matches('[data-adjust]')) {
@@ -45,12 +51,14 @@ if (form instanceof HTMLFormElement) {
     }
     refreshCounts(form);
   });
-  form.addEventListener('submit', () => {
+  form.addEventListener('submit', ({ submitter }) => {
+    showProgress(submitter instanceof HTMLButtonElement && submitter.value === 'apply');
     document.body.classList.add('busy');
   });
   // Also runs when the browser restores the page after "Back".
   globalThis.addEventListener('pageshow', () => {
     document.body.classList.remove('busy');
+    showProgress(false);
     refreshCounts(form);
   });
 }

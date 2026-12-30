@@ -24,7 +24,7 @@ export interface ReviewPage {
   readonly formToken: string;
 }
 
-function layout(t: Translator, content: Html): Html {
+function pageStart(t: Translator): Html {
   return html`<!doctype html>
     <html lang="${t.language}">
       <head>
@@ -37,43 +37,56 @@ function layout(t: Translator, content: Html): Html {
       <body>
         <main>
           <h1>${t.text('title')}</h1>
-          ${content}
-        </main>
-      </body>
-    </html>`;
+     `;
 }
 
-export function errorPage(error: SyncError, since: Day, t: Translator): Html {
-  return layout(
-    t,
-    html`<p class="message error" role="alert">${t.error(error)}</p>
-      <p><a href="/?since=${since}">${t.text('retry')}</a></p>`,
-  );
+const PAGE_END = '</main></body></html>';
+
+export async function wholePage(content: Html, t: Translator): Promise<string> {
+  return `${await pageStart(t)}${await content}${PAGE_END}`;
 }
 
-export function reviewPage(page: ReviewPage, t: Translator): Html {
+/** Sends the top of the page at once, with a message that disappears when the content follows it. */
+export function pageInTwoSteps(
+  read: () => Promise<Html>,
+  t: Translator,
+): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  const loading = html`<p class="loading" role="status">${t.text('loading')}</p>`;
+  return new ReadableStream({
+    async start(controller) {
+      controller.enqueue(encoder.encode(`${await pageStart(t)}${await loading}`));
+      controller.enqueue(encoder.encode(`${await read()}${PAGE_END}`));
+      controller.close();
+    },
+  });
+}
+
+export function errorContent(error: SyncError, since: Day, t: Translator): Html {
+  return html`<p class="message error" role="alert">${t.error(error)}</p>
+    <p><a href="/?since=${since}">${t.text('retry')}</a></p>`;
+}
+
+export function reviewContent(page: ReviewPage, t: Translator): Html {
   const { snapshot, plan, review, since, summary } = page;
   const isUpToDate = isEmpty(plan) && review.pending.length === 0;
-  return layout(
-    t,
-    html`${summary === undefined ? '' : html`<p class="message" role="status">${summary}</p>`}
-      <p class="muted">${t.text('intro', { title: snapshot.title, member: snapshot.me })}</p>
-      ${balances(snapshot, t)}
-      <form method="get">
-        <label class="muted">
-          ${t.text('since')} <input type="date" name="since" value="${since}" />
-        </label>
-        <button>${t.text('since.submit')}</button>
-      </form>
+  return html`${summary === undefined ? '' : html`<p class="message" role="status">${summary}</p>`}
+    <p class="muted">${t.text('intro', { title: snapshot.title, member: snapshot.me })}</p>
+    ${balances(snapshot, t)}
+    <form method="get">
+      <label class="muted">
+        ${t.text('since')} <input type="date" name="since" value="${since}" />
+      </label>
+      <button>${t.text('since.submit')}</button>
+    </form>
 
-      <form method="post" id="review">
-        <!-- First button of the form: the Enter key adjusts, it never applies. -->
-        <button name="action" value="adjust" hidden></button>
-        ${hiddenFields(page)} ${sections(review, t)} ${resetLink(page, t)}
-        ${isEmpty(plan) ? '' : confirmBar(t)}
-        ${isUpToDate ? html`<p class="message">${t.text('up_to_date')}</p>` : ''}
-      </form>`,
-  );
+    <form method="post" id="review">
+      <!-- First button of the form: the Enter key adjusts, it never applies. -->
+      <button name="action" value="adjust" hidden></button>
+      ${hiddenFields(page)} ${sections(review, t)} ${resetLink(page, t)}
+      ${isEmpty(plan) ? '' : confirmBar(t)}
+      ${isUpToDate ? html`<p class="message">${t.text('up_to_date')}</p>` : ''}
+    </form>`;
 }
 
 function balances({ actualBalance, tricountBalance, anomalies }: Snapshot, t: Translator): Html {
@@ -156,6 +169,7 @@ function confirmBar(t: Translator): Html {
         )}
         <span data-count-nothing hidden>${t.text('ticked.nothing')}</span>
       </p>
+      <p class="loading" role="status" data-applying hidden>${t.text('applying')}</p>
       <button name="action" value="apply">${t.text('apply')}</button>
     </div>
   </div>`;

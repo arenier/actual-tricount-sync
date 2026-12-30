@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { daysBefore } from '../planning/operations.ts';
 import type { Entry, Line } from '../planning/operations.ts';
@@ -27,10 +27,12 @@ class InMemorySynchronizer implements Synchronization {
     aSplitLine('b', 1600, -3200),
     aTransfer('c', 2000),
   ];
-  error: SyncError | undefined;
+  error: Error | undefined;
+  whileReading: () => Promise<void | null> = async () => {};
   readonly applied: Plan[] = [];
 
   async read(): Promise<Snapshot> {
+    await this.whileReading();
     if (this.error) {
       throw this.error;
     }
@@ -214,12 +216,40 @@ describe('createApp', () => {
     expect(boxesOf(settled)).toHaveProperty(['actual|Bread'], true);
   });
 
+  it('says what it is doing before it has read anything', async () => {
+    const { promise, resolve } = Promise.withResolvers<null>();
+    synchronizer.whileReading = async () => promise;
+    const { body } = await app.request(HOME);
+    const chunks = body?.pipeThrough(new TextDecoderStream()).getReader();
+    const first = await chunks?.read();
+    resolve(null);
+    const second = await chunks?.read();
+
+    expect(first?.value).toContain('Reading Actual and Tricount');
+    expect(second?.value).toContain('For you to settle');
+  });
+
   it('explains an error', async () => {
+    const html = await open();
     synchronizer.error = new SyncError('tricount_429');
-    const response = await app.request(HOME);
+    const response = await submit(html, [['action', 'apply']]);
 
     expect(response.status).toBe(502);
     await expect(response.text()).resolves.toContain('Wait at least ten minutes');
+    await expect(open()).resolves.toContain('Wait at least ten minutes');
+  });
+
+  it('logs an unexpected error without showing it', async () => {
+    const log = vi.spyOn(console, 'error').mockReturnValue();
+    const html = await open();
+    synchronizer.error = new Error('some detail');
+    const response = await submit(html, [['action', 'apply']]);
+    const pages = [await response.text(), await open()].join('\n');
+
+    expect(response.status).toBe(500);
+    expect(pages.match(/Unexpected error/gu)).toHaveLength(2);
+    expect(pages).not.toContain('some detail');
+    expect(log).toHaveBeenCalledWith(synchronizer.error);
   });
 
   it('escapes labels', async () => {
