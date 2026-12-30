@@ -134,10 +134,14 @@ function hiddenFields({ decisions, since, formToken }: ReviewPage): Html {
   ${[...decisions.pairs].map(([line, entry]) => hiddenField(`pair:${line}`, entry))}`;
 }
 
+function hasChosen({ answers, pairs, separated }: Decisions): boolean {
+  return answers.size + pairs.size + separated.size > 0;
+}
+
 function resetLink({ decisions, since }: ReviewPage, t: Translator): Html | '' {
-  return decisions.answers.size + decisions.pairs.size + decisions.separated.size === 0
-    ? ''
-    : html`<p class="muted reset"><a href="/?since=${since}">${t.text('reset')}</a></p>`;
+  return hasChosen(decisions)
+    ? html`<p class="muted reset"><a href="/?since=${since}">${t.text('reset')}</a></p>`
+    : '';
 }
 
 function sections(review: Review, t: Translator): Html {
@@ -179,8 +183,13 @@ function section(
 }
 
 /** Always in sight, wherever the page is scrolled: hence what was done, too. */
-function bar({ plan, summary }: ReviewPage, t: Translator): Html {
-  return html`<div class="bar">${done(summary)} ${isEmpty(plan) ? '' : confirmation(t)}</div>`;
+function bar({ plan, summary, decisions }: ReviewPage, t: Translator): Html {
+  const isUnsaved = !isEmpty(plan) && hasChosen(decisions);
+  return html`<div class="bar">
+    ${done(summary)}
+    ${isUnsaved ? html`<p class="message unsaved" role="status">${t.text('unsaved')}</p>` : ''}
+    ${isEmpty(plan) ? '' : confirmation(t)}
+  </div>`;
 }
 
 function confirmation(t: Translator): Html {

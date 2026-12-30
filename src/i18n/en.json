@@ -12,6 +12,7 @@
   "retry": "Try again",
   "reset": "Undo my changes and start again from the proposal",
   "up_to_date": "Everything is up to date.",
+  "unsaved": "Not saved yet. Your choices are written when you press Confirm.",
   "apply": "Confirm",
   "section.identical": "Identical on both sides",
   "section.identical.help": "They will be linked, nothing is created.",

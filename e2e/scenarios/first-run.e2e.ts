@@ -90,7 +90,10 @@ test('is adjusted by hand, then confirmed', async ({ world, page, review }) => {
   // An unticked line must survive every adjustment below.
   await review.row(TO_ACTUAL, 'Drinks').getByRole('checkbox').uncheck();
   // Link by hand: same amount on distant dates, then different amounts.
+  await expect(page.getByText('Not saved yet')).toHaveCount(0);
   await review.link(TO_TRICOUNT, 'Corner Shop', 'Corner');
+  await expect(page.getByRole('status')).toContainText('Not saved yet');
+  await expect(page.getByRole('status')).toBeInViewport();
   await review.link(TO_ACTUAL, 'Cinema tickets', 'Movies');
   await expect(review.row(IDENTICAL, 'Movies')).toContainText(
     'The amount will be corrected in Actual',
@@ -110,6 +113,7 @@ test('is adjusted by hand, then confirmed', async ({ world, page, review }) => {
 
   await review.confirm();
   await expect(page.getByRole('status')).toContainText('Done.');
+  await expect(page.getByText('Not saved yet')).toHaveCount(0);
 
   const [supermarket, reimbursement] = world.tricount.received;
   expect(world.tricount.received).toMatchObject([

@@ -12,6 +12,7 @@
   "retry": "Réessayer",
   "reset": "Annuler mes corrections et repartir de la proposition",
   "up_to_date": "Tout est à jour.",
+  "unsaved": "Pas encore enregistré. Vos choix seront écrits quand vous cliquerez sur Valider.",
   "apply": "Valider",
   "section.identical": "Identiques des deux côtés",
   "section.identical.help": "Seront reliées, sans rien créer.",
