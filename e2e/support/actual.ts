@@ -21,6 +21,7 @@ export interface State {
   readonly bankBalance: number;
   readonly lines: readonly {
     readonly name: string | undefined;
+    readonly note: string | undefined;
     readonly amount: number;
     readonly category: string | undefined;
     readonly link: string | undefined;
@@ -145,7 +146,7 @@ async function add(operation: Operation, { bank, tricount, category, toTricount 
       await api.createRule({
         stage: null,
         conditionsOp: 'and',
-        conditions: [{ field: 'imported_payee', op: 'contains', value: operation.contains }],
+        conditions: [{ field: 'notes', op: 'contains', value: operation.contains }],
         actions: [{ op: 'set', field: 'category', value: category }],
       });
       break;
@@ -164,8 +165,9 @@ export async function read(url: string): Promise<State> {
     return {
       bankBalance: await api.getAccountBalance(bank),
       bankNotes: operations.map(({ notes }) => notes),
-      lines: lines.map(({ amount, payee, category, imported_id: link }) => ({
+      lines: lines.map(({ amount, payee, notes, category, imported_id: link }) => ({
         name: payees.get(payee ?? ''),
+        note: notes ?? undefined,
         amount,
         category: categories.get(category ?? ''),
         link: link ?? undefined,

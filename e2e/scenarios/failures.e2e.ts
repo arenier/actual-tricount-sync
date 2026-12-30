@@ -79,6 +79,27 @@ test('Actual stopping halfway is reported, then caught up', async ({ world, page
   expect(world.tricount.operations).toHaveLength(1);
 });
 
+test('Tricount refusing to be read after writing does not hide what was written', async ({
+  world,
+  page,
+  review,
+}) => {
+  await world.seed({
+    type: 'split',
+    date: '2026-12-03',
+    name: 'Supermarket',
+    amount: -5104,
+    share: 2552,
+  });
+  await page.goto(await world.serve());
+  world.tricount.whileReading = async () => {
+    world.tricount.isBlocked = world.tricount.operations.length > 0;
+  };
+  await review.confirm();
+  await expect(page.getByRole('status')).toContainText('Done. Created in Tricount: 1');
+  await expect(page.getByRole('alert')).toContainText('Wait at least ten minutes');
+});
+
 test('the page recovers once Tricount answers again', async ({ world, page, review }) => {
   await world.seed();
   world.tricount.add(PIZZA);

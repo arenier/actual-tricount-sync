@@ -90,7 +90,7 @@ export class ActualAccount {
         plan.actualCreations.map((entry) => ({
           date: entry.day,
           amount: entry.amount,
-          payee_name: entry.label,
+          // No payee: a label of Tricount says what was bought, seldom where.
           notes: noteOf(entry),
           imported_id: LINK_PREFIX + entry.id,
           cleared: true,

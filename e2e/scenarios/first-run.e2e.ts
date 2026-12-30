@@ -129,8 +129,12 @@ test('is adjusted by hand, then confirmed', async ({ world, page, review }) => {
     [`tricount:${supermarket?.uuid}`]: 2552,
     [`tricount:${reimbursement?.uuid}`]: 1500,
   });
-  // Through the rule of Actual.
-  expect(state.lines.find(({ name }) => name === 'Farmers market')?.category).toBe('Food');
+  // The label goes to the note, where the rules of Actual find it.
+  expect(state.lines.find(({ link }) => link === 'tricount:op-Farmers market')).toMatchObject({
+    name: undefined,
+    note: 'Farmers market — Flat: €18.40 paid by Léa',
+    category: 'Food',
+  });
   // The bank is untouched.
   expect(state.bankBalance).toBe(before.bankBalance);
   expect(state.bankNotes).toStrictEqual(before.bankNotes);

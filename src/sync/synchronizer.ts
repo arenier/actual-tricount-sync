@@ -92,6 +92,7 @@ export class Synchronizer implements Synchronization {
           keys === undefined
             ? withoutDoubts(everything, doubtsOf(everything, decisions))
             : keepOnly(everything, keys);
+        this.#last = undefined;
         if (plan.tricountCreations.length > 0) {
           const entries = plan.tricountCreations.map((creation) =>
             toNewEntry(creation, translator.creation(creation), registry),
@@ -99,22 +100,42 @@ export class Synchronizer implements Synchronization {
           await this.#tricount.create(registry, entries);
         }
         if (!isEmpty(plan)) {
-          await account.apply(plan, ({ total, payer }) =>
-            translator.text('actual_note', {
-              title: snapshot.title,
-              total: translator.money(total),
-              payer,
-            }),
+          await account.apply(plan, ({ label, total, payer }) =>
+            [
+              label,
+              translator.text('actual_note', {
+                title: snapshot.title,
+                total: translator.money(total),
+                payer,
+              }),
+            ]
+              .filter((part) => part !== '')
+              .join(' — '),
           );
         }
+        await this.#readAfterWriting(account, plan, registry);
         return plan;
       }),
     );
   }
 
-  async #readBoth(account: ActualAccount): Promise<{ snapshot: Snapshot; registry: Registry }> {
+  /** While the budget is still open: showing what is left then takes no second wait. */
+  async #readAfterWriting(account: ActualAccount, plan: Plan, before: Registry): Promise<void> {
+    try {
+      const registry = plan.tricountCreations.length > 0 ? await this.#tricount.read() : before;
+      const { snapshot } = await this.#readBoth(account, registry);
+      this.#last = { snapshot, readAt: performance.now() };
+    } catch {
+      // Everything is written: a failure here must not say otherwise. The next reading tells it.
+    }
+  }
+
+  async #readBoth(
+    account: ActualAccount,
+    known?: Registry,
+  ): Promise<{ snapshot: Snapshot; registry: Registry }> {
     const { currency, tricountMember, timeZone } = this.#settings;
-    const registry = await this.#tricount.read();
+    const registry = known ?? (await this.#tricount.read());
     if (registry.currency !== currency) {
       throw new SyncError('currency', { found: registry.currency, expected: currency });
     }

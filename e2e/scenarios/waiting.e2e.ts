@@ -36,4 +36,30 @@ test('says that it is reading, then writing', async ({ world, page, review }) =>
   writing.resolve(null);
   await confirmed;
   await expect(page.getByText('Everything is up to date')).toBeVisible();
+  // One wait is enough: the page never went back to reading.
+  await expect(message).toHaveCount(0);
+});
+
+test('does not read Tricount again after writing to Actual only', async ({
+  world,
+  page,
+  review,
+}) => {
+  await world.seed();
+  world.tricount.add({
+    label: 'Pizza',
+    amount: '-30',
+    payer: 'Léa',
+    shares: { Alex: '-15', Léa: '-15' },
+    day: '2026-12-06',
+  });
+  let readings = 0;
+  world.tricount.whileReading = async () => {
+    readings += 1;
+  };
+  await page.goto(await world.serve());
+  await review.confirm();
+  await expect(page.getByText('Everything is up to date')).toBeVisible();
+  // To show the page, then to check it just before writing.
+  expect(readings).toBe(2);
 });

@@ -114,7 +114,7 @@ async function run(
     console.log(`\n${t.text('applied')}`);
     decisions = { ...NO_DECISIONS, answers: new Map() };
   }
-  const snapshot = await synchronizer.read();
+  const snapshot = await synchronizer.read({ reuse: true });
   const plan = makePlan(snapshot, since, decisions);
   printPlan(plan, t, doubtsOf(plan, decisions));
   printBalances(snapshot, plan, since, t);

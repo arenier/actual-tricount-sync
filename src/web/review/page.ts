@@ -62,15 +62,25 @@ export function pageInTwoSteps(
   });
 }
 
-export function errorContent(error: SyncError, since: Day, t: Translator): Html {
-  return html`<p class="message error" role="alert">${t.error(error)}</p>
+/** `summary` still tells what was written, when only the reading that follows fails. */
+export function errorContent(
+  error: SyncError,
+  { since, summary }: { since: Day; summary?: string | undefined },
+  t: Translator,
+): Html {
+  return html`${done(summary)}
+    <p class="message error" role="alert">${t.error(error)}</p>
     <p><a href="/?since=${since}">${t.text('retry')}</a></p>`;
+}
+
+function done(summary: string | undefined): Html | '' {
+  return summary === undefined ? '' : html`<p class="message" role="status">${summary}</p>`;
 }
 
 export function reviewContent(page: ReviewPage, t: Translator): Html {
   const { snapshot, plan, review, since, summary } = page;
   const isUpToDate = isEmpty(plan) && review.pending.length === 0;
-  return html`${summary === undefined ? '' : html`<p class="message" role="status">${summary}</p>`}
+  return html`${done(summary)}
     <p class="muted">${t.text('intro', { title: snapshot.title, member: snapshot.me })}</p>
     ${balances(page, t)}
     <form method="get">

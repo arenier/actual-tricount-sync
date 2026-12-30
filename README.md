@@ -105,6 +105,9 @@ account was last settled, or the day the Tricount was created.
 The gap at the top tells what is left since the start date; what differs before it is told apart.
 Running it again never creates duplicates, even after an interruption.
 
+What is created in Actual has no payee: the Tricount label opens its note. A rule of Actual on
+the notes can pick the category.
+
 ## Command line
 
 `preview` prints what would be done, `apply` does it all without review. Probable duplicates are left

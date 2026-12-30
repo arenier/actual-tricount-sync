@@ -63,12 +63,12 @@ interface Failure {
   readonly status: 500 | 502;
 }
 
-function explain(error: unknown, since: Day, t: Translator): Failure {
+function explain(error: unknown, view: Pick<View, 'since' | 'summary'>, t: Translator): Failure {
   if (error instanceof SyncError) {
-    return { content: errorContent(error, since, t), status: 502 };
+    return { content: errorContent(error, view, t), status: 502 };
   }
   console.error(error);
-  return { content: errorContent(new SyncError('unexpected'), since, t), status: 500 };
+  return { content: errorContent(new SyncError('unexpected'), view, t), status: 500 };
 }
 
 class ReviewRoutes {
@@ -91,13 +91,18 @@ class ReviewRoutes {
     const summary = this.#summaries.get(done);
     this.#summaries.delete(done);
     const form = { shown: new Set<string>(), ticked: new Set<string>() };
+    const view = { since, decisions: NO_DECISIONS, form, summary };
     const t = translatorFor(c, this.#settings.currency);
+    if (summary !== undefined) {
+      // Until this answer, the browser keeps the page that says it is writing.
+      return this.#answer(c, { ...view, reuse: true }, t);
+    }
     // The status is sent before the outcome is known: only the page tells an error.
     const read = async () => {
       try {
-        return await this.#show({ since, decisions: NO_DECISIONS, form, summary }, t);
+        return await this.#show(view, t);
       } catch (error) {
-        return explain(error, since, t).content;
+        return explain(error, view, t).content;
       }
     };
     return c.body(pageInTwoSteps(read, t), 200, { 'Content-Type': 'text/html; charset=UTF-8' });
@@ -119,10 +124,19 @@ class ReviewRoutes {
         return c.redirect(`/?${new URLSearchParams({ since, done }).toString()}`, 303);
       }
       const shown = new Set(form.getAll('shown'));
-      const view = { since, decisions, form: { shown, ticked }, reuse: true };
+      return await this.#answer(c, { since, decisions, form: { shown, ticked }, reuse: true }, t);
+    } catch (error) {
+      const { content, status } = explain(error, { since }, t);
+      return c.html(wholePage(content, t), status);
+    }
+  }
+
+  /** The page in one piece, once everything is known. */
+  async #answer(c: Context, view: View, t: Translator): Promise<Response> {
+    try {
       return await c.html(wholePage(await this.#show(view, t), t));
     } catch (error) {
-      const { content, status } = explain(error, since, t);
+      const { content, status } = explain(error, view, t);
       return c.html(wholePage(content, t), status);
     }
   }

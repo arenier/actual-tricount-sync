@@ -144,7 +144,18 @@ describe('createApp', () => {
     expect(synchronizer.applied).toMatchObject([{ tricountCreations: [], actualCreations: [] }]);
     expect(synchronizer.applied[0]?.links).toHaveLength(1);
     expect([response.status, pathname]).toStrictEqual([303, '/']);
-    await expect(open(search)).resolves.toContain('Done. Links: 1.');
+    const next = await open(search);
+    expect(next).toContain('Done. Links: 1.');
+    expect(next).not.toContain('Reading Actual and Tricount');
+  });
+
+  it('still says what was written when it cannot read afterwards', async () => {
+    const response = await submit(await open(), [['action', 'apply']]);
+    synchronizer.error = new SyncError('tricount_429');
+    const next = await open(locationOf(response).search);
+
+    expect(next).toContain('Nothing was written');
+    expect(next).toContain('Wait at least ten minutes');
   });
 
   it('skips what changed since the page was shown', async () => {
