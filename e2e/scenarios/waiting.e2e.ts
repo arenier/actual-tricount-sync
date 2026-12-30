@@ -21,14 +21,18 @@ test('says that it is reading, then writing', async ({ world, page, review }) =>
   reading.resolve(null);
   await review.expectRows({ [TO_TRICOUNT]: 1 });
   await expect(message).toBeHidden();
+  await review.expectTicked('To create in Tricount: 1');
 
   const writing = Promise.withResolvers<null>();
   world.tricount.whileCreating = async () => {
     await writing.promise;
   };
-  // The click lasts until the answer comes.
+  // Watched from inside the page: Playwright cannot look at it while a form is on its way.
+  const isWriting = page.waitForFunction(() =>
+    document.querySelector('[data-applying]')?.checkVisibility(),
+  );
   const confirmed = review.confirm();
-  await expect(page.getByText('Writing to Actual and Tricount')).toBeVisible();
+  await isWriting;
   writing.resolve(null);
   await confirmed;
   await expect(page.getByText('Everything is up to date')).toBeVisible();
