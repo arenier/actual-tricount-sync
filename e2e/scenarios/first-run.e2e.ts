@@ -44,7 +44,6 @@ test.beforeEach(async ({ world }) => {
   });
   tricount.add({
     label: 'Transfer from Léa',
-    // Tricount also stores reimbursements as positive amounts: see entries.spec.ts.
     amount: '-125',
     payer: 'Léa',
     shares: { Alex: '-125' },
@@ -115,7 +114,7 @@ test('is adjusted by hand, then confirmed', async ({ world, page, review }) => {
   const [supermarket, reimbursement] = world.tricount.received;
   expect(world.tricount.received).toMatchObject([
     { description: 'Supermarket', amount: { value: '-51.04' }, type_transaction: 'NORMAL' },
-    { description: 'Reimbursement', amount: { value: '15.00' }, type_transaction: 'BALANCE' },
+    { description: 'Reimbursement', amount: { value: '-15.00' }, type_transaction: 'BALANCE' },
   ]);
   const state = await world.read();
   const links = [...linksOf(state)].toSorted(([a = ''], [b = '']) => a.localeCompare(b));

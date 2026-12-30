@@ -17,7 +17,7 @@ test('syncs with three members', async ({ world }) => {
   expect(done.stdout).toContain('Gap since Nov 20, 2026 €0.00');
   expect(world.tricount.operations).toMatchObject([
     { label: 'Supermarket', shares: { Alex: '-10.00', Léa: '-10.00', Tom: '-10.00' } },
-    { label: 'Reimbursement', shares: { Tom: '15.00' } },
+    { label: 'Reimbursement', shares: { Tom: '-15.00' } },
   ]);
 
   const again = await world.run('apply');

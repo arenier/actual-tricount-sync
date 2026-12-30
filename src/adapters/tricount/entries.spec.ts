@@ -131,7 +131,7 @@ describe('findMember', () => {
 });
 
 describe('toNewEntry', () => {
-  it.each<Pick<Creation, 'kind' | 'payer' | 'shares'> & { effect: number }>([
+  it.each<Pick<Creation, 'kind' | 'payer' | 'shares'> & { effect: number; stored: string }>([
     {
       kind: 'expense',
       payer: 'Alex',
@@ -140,9 +140,26 @@ describe('toNewEntry', () => {
         ['Lea', 1001],
       ]),
       effect: 1001,
+      stored: '-20.00',
     },
-    { kind: 'reimbursement', payer: 'Lea', shares: new Map([['Alex', 2000]]), effect: -2000 },
-  ])('has the intended effect once read back: $kind', ({ kind, payer, shares, effect }) => {
+    {
+      kind: 'income',
+      payer: 'Alex',
+      shares: new Map([
+        ['Alex', 999],
+        ['Lea', 1001],
+      ]),
+      effect: -1001,
+      stored: '20.00',
+    },
+    {
+      kind: 'reimbursement',
+      payer: 'Lea',
+      shares: new Map([['Alex', 2000]]),
+      effect: -2000,
+      stored: '-20.00',
+    },
+  ])('has the intended effect once read back: $kind', ({ kind, payer, shares, effect, stored }) => {
     const line = aLine('a', effect, { label: 'BANK NOTE' });
     const total = [...shares.values()].reduce((sum, share) => sum + share, 0);
     const creation = {
@@ -172,6 +189,6 @@ describe('toNewEntry', () => {
       entries: [{ id: creationId(line), day: line.day, amount: effect, total }],
       anomalies: [],
     });
-    expect(sent.description).toBe('Grocer');
+    expect(sent).toMatchObject({ description: 'Grocer', amount: { value: stored } });
   });
 });

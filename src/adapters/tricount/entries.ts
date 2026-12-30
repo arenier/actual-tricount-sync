@@ -56,7 +56,8 @@ function toCents({ value }: { value: string }): Cents {
  * Effect of an operation on the balance of each member, by UUID.
  *
  * Tricount stores expenses as negative amounts and incomes as positive ones: with the signs kept,
- * one formula covers both. A reimbursement comes with either sign, and always means the same.
+ * one formula covers both. The app stores reimbursements as negative too, other clients as positive:
+ * they mean the same.
  */
 function effectsOf(entry: RegistryEntry): Map<string, Cents> {
   const isReimbursement = entry.type_transaction === 'BALANCE';
@@ -113,7 +114,8 @@ export function toNewEntry(
   registry: Registry,
 ): NewRegistryEntry {
   const members = membersOf(registry);
-  const sign = creation.kind === 'expense' ? -1 : 1;
+  // As the app stores them: see `effectsOf`.
+  const sign = creation.kind === 'income' ? 1 : -1;
   const money = (amount: Cents) => ({
     value: ((sign * amount) / 100).toFixed(2),
     currency: registry.currency,
