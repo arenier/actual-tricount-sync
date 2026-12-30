@@ -39,6 +39,8 @@
   "separate": "Not the same operation",
   "link": "Link to…",
   "link.existing": "Already exists? Link to…",
+  "linked": "Linked to “{label}” on {day}, in {side}.",
+  "unlink": "Undo the link",
   "lookalike": "Looks like “{label}” on {day}. Link them, or tick the box to create it anyway.",
   "answer": "This is…",
   "option.advance": "an advance for the others",

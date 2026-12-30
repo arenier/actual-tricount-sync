@@ -144,7 +144,8 @@ class ReviewRoutes {
   async #show({ since, decisions, form, summary, reuse }: View, t: Translator): Promise<Html> {
     const snapshot = await this.#synchronizer.read({ reuse: reuse === true });
     const plan = makePlan(snapshot, since, decisions);
-    const review = toReview(plan, decisions, form);
+    const before = makePlan(snapshot, since, { ...decisions, pairs: NO_DECISIONS.pairs });
+    const review = toReview({ plan, before }, decisions, form);
     const formToken = this.#formToken;
     return reviewContent({ snapshot, plan, review, decisions, since, summary, formToken }, t);
   }

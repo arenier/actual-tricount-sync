@@ -95,18 +95,23 @@ test('is adjusted by hand, then confirmed', async ({ world, page, review }) => {
   await expect(page.getByRole('status')).toContainText('Not saved yet');
   await expect(page.getByRole('status')).toBeInViewport();
   await review.link(TO_ACTUAL, 'Cinema tickets', 'Movies');
-  await expect(review.row(IDENTICAL, 'Movies')).toContainText(
+  // Both rows stay in place: one holds the link, the other is set aside.
+  await expect(review.row(PENDING, 'Movies')).toContainText(
     'The amount will be corrected in Actual',
   );
+  const cinema = review.row(TO_ACTUAL, 'Cinema tickets');
+  await expect(cinema).toContainText('Linked to “Movies”');
+  await expect(cinema.getByRole('checkbox')).not.toBeChecked();
+  await expect(cinema.getByRole('checkbox')).toBeDisabled();
   // Tell what a transfer is.
   const transfer = review.row(PENDING, 'OUTGOING TRANSFER');
   await review.choose(transfer, 'This is…', 'a reimbursement to Léa');
   // Separate, then change one's mind.
   await review.separate('Frosty');
-  await review.expectRows({ [IDENTICAL]: 5 });
+  await review.expectRows({ [IDENTICAL]: 3 });
   await review.link(TO_TRICOUNT, 'Frosty', 'Ice cream');
 
-  await review.expectRows({ [IDENTICAL]: 6, [PENDING]: 0 });
+  await review.expectRows({ [IDENTICAL]: 4, [PENDING]: 2 });
   await expect(review.row(TO_ACTUAL, 'Drinks').getByRole('checkbox')).not.toBeChecked();
   await review.expectTicked('To link: 6', 'To create in Tricount: 2', 'To create in Actual: 1');
   expect(world.tricount.received).toStrictEqual([]);

@@ -24,9 +24,11 @@ function refreshCounts(parent) {
   parent.querySelector('[data-count-nothing]')?.toggleAttribute('hidden', total > 0);
   for (const all of parent.querySelectorAll('[data-tick-all]')) {
     if (all instanceof HTMLInputElement) {
-      const group = boxesOf(parent, all.dataset['tickAll']);
+      // Rows linked by hand have their box in another section.
+      const group = boxesOf(all.closest('section') ?? parent, all.dataset['tickAll']);
       const ticked = group.filter((box) => box.checked).length;
-      all.checked = ticked === group.length;
+      all.disabled = group.length === 0;
+      all.checked = ticked > 0 && ticked === group.length;
       all.indeterminate = ticked > 0 && ticked < group.length;
     }
   }
@@ -100,7 +102,7 @@ if (form instanceof HTMLFormElement) {
       return;
     }
     if (target instanceof HTMLInputElement && target.dataset['tickAll'] !== undefined) {
-      for (const box of boxesOf(form, target.dataset['tickAll'])) {
+      for (const box of boxesOf(target.closest('section') ?? form, target.dataset['tickAll'])) {
         box.checked = target.checked;
       }
     }

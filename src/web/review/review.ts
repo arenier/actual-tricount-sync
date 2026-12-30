@@ -33,9 +33,17 @@ export interface LinkRow extends Pair {
   readonly hasUnrelatedNames: boolean;
 }
 
+/** On a row that the user linked by hand: it stays where it was instead of joining its pair. */
+export interface HandLink extends Pair {
+  readonly other: Operation;
+  /** On one row of the pair only: the other one is set aside. */
+  readonly box: Box | undefined;
+}
+
 interface CreationRow {
   readonly box: Box;
   readonly lookalike: Operation | undefined;
+  readonly link: HandLink | undefined;
   readonly candidates: readonly Operation[];
 }
 export type TricountCreationRow = CreationRow & { readonly creation: Creation };
@@ -49,6 +57,7 @@ export interface UpdateRow {
 }
 
 export interface PendingRow extends Pending {
+  readonly link: HandLink | undefined;
   readonly candidates: readonly Operation[];
 }
 
@@ -80,6 +89,7 @@ export function readDecisions(form: URLSearchParams): Decisions {
       pairs.set(value, key);
     }
   }
+  pairs.delete(form.get('unlink') ?? '');
   const separate = form.get('separate');
   if (separate !== null) {
     separated.add(separate);
@@ -98,8 +108,71 @@ export interface FormState {
   readonly ticked: ReadonlySet<string>;
 }
 
-export function toReview(plan: Plan, decisions: Decisions, form: FormState): Review {
-  const corrections = standaloneCorrections(plan);
+/**
+ * The links made by hand, by the id of each row they keep in place. `before` is the plan without
+ * them: it tells where these rows were.
+ */
+function handLinks(plan: Plan, before: Plan, form: FormState): Map<string, HandLink> {
+  const waiting = new Set(before.pending.map(({ subject }) => subject.id));
+  const shown = new Set([
+    ...waiting,
+    ...before.tricountCreations.map(({ line }) => line.id),
+    ...before.actualCreations.map(({ id }) => id),
+  ]);
+  const links = new Map<string, HandLink>();
+  for (const { line, entry } of plan.links) {
+    const rows = [entry, line].filter(({ id }) => shown.has(id));
+    const holder = rows.find(({ id }) => waiting.has(id)) ?? rows[0];
+    for (const row of rows) {
+      const box = row === holder ? toBox(linkKey({ line, entry }), form) : undefined;
+      links.set(row.id, { line, entry, box, other: row === line ? entry : line });
+    }
+  }
+  return links;
+}
+
+/** The rows of `current`, plus the linked ones where they were in `before`. */
+function keepInPlace<T>(
+  current: readonly T[],
+  before: readonly T[],
+  idOf: (item: T) => string,
+  links: ReadonlyMap<string, HandLink>,
+): T[] {
+  const left = new Map(current.map((item) => [idOf(item), item]));
+  const kept = before.flatMap((item) => {
+    const found = links.has(idOf(item)) ? item : left.get(idOf(item));
+    left.delete(idOf(item));
+    return found ?? [];
+  });
+  return [...kept, ...left.values()];
+}
+
+function withLinkedRows(plan: Plan, before: Plan, links: ReadonlyMap<string, HandLink>): Plan {
+  return {
+    ...plan,
+    tricountCreations: keepInPlace(
+      plan.tricountCreations,
+      before.tricountCreations,
+      ({ line }) => line.id,
+      links,
+    ),
+    actualCreations: keepInPlace(
+      plan.actualCreations,
+      before.actualCreations,
+      ({ id }) => id,
+      links,
+    ),
+    pending: keepInPlace(plan.pending, before.pending, ({ subject }) => subject.id, links),
+  };
+}
+
+export function toReview(
+  { plan, before }: { plan: Plan; before: Plan },
+  decisions: Decisions,
+  form: FormState,
+): Review {
+  const links = handLinks(plan, before, form);
+  const shown = withLinkedRows(plan, before, links);
   const doubts = doubtsOf(plan, decisions);
   const toCreationRow = (
     key: string,
@@ -110,40 +183,52 @@ export function toReview(plan: Plan, decisions: Decisions, form: FormState): Rev
     return {
       box: toBox(key, form, lookalike === undefined),
       lookalike,
+      link: links.get(operation.id),
       candidates: candidatesFor(operation, others).slice(0, MAX_CANDIDATES),
     };
   };
   return {
-    identical: plan.links.map(({ line, entry }) => ({
-      line,
-      entry,
-      box: toBox(linkKey({ line, entry }), form),
-      hasUnrelatedNames:
-        haveUnrelatedNames({ line, entry }) && decisions.pairs.get(line.id) !== entry.id,
-    })),
-    toTricount: plan.tricountCreations.map((creation) => ({
+    identical: plan.links
+      .filter(({ line, entry }) => !links.has(line.id) && !links.has(entry.id))
+      .map((pair) => toLinkRow(pair, decisions, form)),
+    toTricount: shown.tricountCreations.map((creation) => ({
       ...toCreationRow(tricountCreationKey(creation), creation.line, plan.unmatchedEntries),
       creation,
     })),
-    toActual: plan.actualCreations.map((entry) => ({
+    toActual: shown.actualCreations.map((entry) => ({
       ...toCreationRow(actualCreationKey(entry), entry, plan.unmatchedLines),
       entry,
     })),
-    updates: [
-      ...corrections.map((pair) => ({
-        line: pair.line,
-        entry: pair.entry,
-        box: toBox(correctionKey(pair), form),
-      })),
-      ...plan.deletions.map((line) => ({ line, box: toBox(deletionKey(line), form) })),
-    ],
-    pending: plan.pending.map(({ subject, reason, options }) => ({
+    updates: updateRows(plan, form),
+    pending: shown.pending.map(({ subject, reason, options }) => ({
       subject,
       reason,
       options,
+      link: links.get(subject.id),
       candidates: pendingCandidates(subject, plan),
     })),
   };
+}
+
+function toLinkRow({ line, entry }: Pair, decisions: Decisions, form: FormState): LinkRow {
+  const isByHand = decisions.pairs.get(line.id) === entry.id;
+  return {
+    line,
+    entry,
+    box: toBox(linkKey({ line, entry }), form),
+    hasUnrelatedNames: !isByHand && haveUnrelatedNames({ line, entry }),
+  };
+}
+
+function updateRows(plan: Plan, form: FormState): UpdateRow[] {
+  return [
+    ...standaloneCorrections(plan).map((pair) => ({
+      line: pair.line,
+      entry: pair.entry,
+      box: toBox(correctionKey(pair), form),
+    })),
+    ...plan.deletions.map((line) => ({ line, box: toBox(deletionKey(line), form) })),
+  ];
 }
 
 function toBox(key: string, { shown, ticked }: FormState, isSafe = true): Box {

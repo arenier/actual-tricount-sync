@@ -11,7 +11,7 @@ import type { Snapshot } from '../../sync/synchronizer.ts';
 import { hiddenField } from './fields.ts';
 import type { Html } from './fields.ts';
 import { GROUPS } from './review.ts';
-import type { Group, Review } from './review.ts';
+import type { Group, HandLink, Review } from './review.ts';
 import { Rows } from './rows.ts';
 
 export interface ReviewPage {
@@ -144,6 +144,11 @@ function resetLink({ decisions, since }: ReviewPage, t: Translator): Html | '' {
     : '';
 }
 
+/** A linked row stays in its section, but no longer belongs to it. */
+function count(rows: readonly { readonly link: HandLink | undefined }[]): number {
+  return rows.filter(({ link }) => link === undefined).length;
+}
+
 function sections(review: Review, t: Translator): Html {
   const rows = new Rows(t);
   const identical = review.identical.map((row) => rows.link(row));
@@ -151,15 +156,17 @@ function sections(review: Review, t: Translator): Html {
   const toActual = review.toActual.map((row) => rows.actualCreation(row));
   const updates = review.updates.map((row) => rows.update(row));
   const pending = review.pending.map((row) => rows.pending(row));
-  return html`${section('identical', identical, t, 'links')}
-  ${section('to_tricount', toTricount, t, 'to_tricount')}
-  ${section('to_actual', toActual, t, 'to_actual')} ${section('updates', updates, t, 'updates')}
-  ${section('pending', pending, t)}`;
+  return html`${section('identical', identical, identical.length, t, 'links')}
+  ${section('to_tricount', toTricount, count(review.toTricount), t, 'to_tricount')}
+  ${section('to_actual', toActual, count(review.toActual), t, 'to_actual')}
+  ${section('updates', updates, updates.length, t, 'updates')}
+  ${section('pending', pending, count(review.pending), t)}`;
 }
 
 function section(
   name: 'identical' | 'to_tricount' | 'to_actual' | 'updates' | 'pending',
   rows: readonly Html[],
+  total: number,
   t: Translator,
   group?: Group,
 ): Html | '' {
@@ -175,7 +182,7 @@ function section(
         : html`<input type="checkbox" data-tick-all="${group}" aria-label="${tickAll}" />`
     }
     <details open data-section="${name}">
-      <summary><h2>${title} (${rows.length})</h2></summary>
+      <summary><h2>${title} (${total})</h2></summary>
       <p class="muted help">${t.text(`section.${name}.help`)}</p>
       ${rows}
     </details>

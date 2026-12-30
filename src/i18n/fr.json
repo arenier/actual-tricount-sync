@@ -39,6 +39,8 @@
   "separate": "Ce n’est pas la même opération",
   "link": "Relier à…",
   "link.existing": "Existe déjà ? Relier à…",
+  "linked": "Relié à « {label} » du {day}, dans {side}.",
+  "unlink": "Annuler le lien",
   "lookalike": "Ressemble à « {label} » du {day}. Reliez-les, ou cochez pour créer quand même.",
   "answer": "C’est…",
   "option.advance": "une avance pour les autres",

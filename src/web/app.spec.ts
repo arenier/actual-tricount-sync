@@ -197,6 +197,24 @@ describe('createApp', () => {
     expect(linked).toContain('The amount will be corrected in Actual');
   });
 
+  it('leaves both rows in place when linking by hand, until it is undone', async () => {
+    const html = await open();
+    const ticked = keysOf(html, () => true);
+    const linked = await adjust(html, [...ticked, ['pair:b', 'Cinema']]);
+    const undone = await adjust(linked, [
+      ...keysOf(linked, () => true),
+      ['pair:b', 'Cinema'],
+      ['unlink', 'b'],
+    ]);
+
+    expect(boxesOf(linked)).toStrictEqual({ 'link|a': true, 'link|b': true });
+    expect(linked).toContain('data-row="to_tricount:b"');
+    expect(linked).toContain('data-row="to_actual:Cinema"');
+    expect(linked).toContain('Linked to “CARD X0000”');
+    expect(linked).toContain('Linked to “Cinema”');
+    expect(boxesOf(undone)).toStrictEqual(boxesOf(html));
+  });
+
   it('links again what was separated', async () => {
     const separated = await adjust(await open(), [['separate', 'a|Bakery']]);
     const linked = await adjust(separated, [
