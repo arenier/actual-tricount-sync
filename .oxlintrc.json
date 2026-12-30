@@ -72,6 +72,70 @@
   "ignorePatterns": ["playwright-report/**", "test-results/**"],
   "overrides": [
     {
+      "files": ["src/planning/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "planning/ depends on nothing."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/planning/*/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./\\.\\./",
+                "message": "planning/ depends on nothing."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/adapters/*/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./[^.]",
+                "message": "An adapter never depends on another."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/adapters/*/*/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./\\.\\./[^.]",
+                "message": "An adapter never depends on another."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/**/*.spec.ts"],
       "rules": {
         "vitest/consistent-test-filename": [
