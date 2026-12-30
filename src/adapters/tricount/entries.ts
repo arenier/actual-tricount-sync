@@ -55,11 +55,12 @@ function toCents({ value }: { value: string }): Cents {
 /**
  * Effect of an operation on the balance of each member, by UUID.
  *
- * Tricount stores expenses as negative amounts, incomes and reimbursements as positive ones. With
- * the signs kept, one formula covers expense and income; only a reimbursement is reversed.
+ * Tricount stores expenses as negative amounts and incomes as positive ones: with the signs kept,
+ * one formula covers both. A reimbursement comes with either sign, and always means the same.
  */
 function effectsOf(entry: RegistryEntry): Map<string, Cents> {
-  const sign = entry.type_transaction === 'BALANCE' ? 1 : -1;
+  const isReimbursement = entry.type_transaction === 'BALANCE';
+  const sign = isReimbursement && toCents(entry.amount) > 0 ? 1 : -1;
   const effects = new Map<string, Cents>();
   const add = (uuid: string, amount: Cents) => effects.set(uuid, (effects.get(uuid) ?? 0) + amount);
   add(entry.membership_owned.uuid, sign * toCents(entry.amount));

@@ -44,9 +44,10 @@ test.beforeEach(async ({ world }) => {
   });
   tricount.add({
     label: 'Transfer from Léa',
-    amount: '125',
+    // Tricount also stores reimbursements as positive amounts: see entries.spec.ts.
+    amount: '-125',
     payer: 'Léa',
-    shares: { Alex: '125' },
+    shares: { Alex: '-125' },
     day: '2026-12-01',
     type: 'BALANCE',
   });

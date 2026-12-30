@@ -70,6 +70,22 @@ describe('toEntries', () => {
       type: 'BALANCE',
       effect: -1500,
     },
+    {
+      name: 'I reimburse, stored as negative',
+      amount: '-15',
+      payer: ME,
+      shares: { [LEA]: '-15' },
+      type: 'BALANCE',
+      effect: 1500,
+    },
+    {
+      name: 'I am reimbursed, stored as negative',
+      amount: '-15',
+      payer: LEA,
+      shares: { [ME]: '-15' },
+      type: 'BALANCE',
+      effect: -1500,
+    },
   ])('gives its effect on my balance: $name', ({ effect, ...operation }) => {
     expect(read(operation)).toMatchObject({ entries: [{ amount: effect }], anomalies: [] });
   });
