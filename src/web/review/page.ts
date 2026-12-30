@@ -80,8 +80,9 @@ function done(summary: string | undefined): Html | '' {
 export function reviewContent(page: ReviewPage, t: Translator): Html {
   const { snapshot, plan, review, since, summary } = page;
   const isUpToDate = isEmpty(plan) && review.pending.length === 0;
-  return html`${done(summary)}
-    <p class="muted">${t.text('intro', { title: snapshot.title, member: snapshot.me })}</p>
+  return html`<p class="muted">
+      ${t.text('intro', { title: snapshot.title, member: snapshot.me })}
+    </p>
     ${balances(page, t)}
     <form method="get">
       <label class="muted">
@@ -94,7 +95,7 @@ export function reviewContent(page: ReviewPage, t: Translator): Html {
       <!-- First button of the form: the Enter key adjusts, it never applies. -->
       <button name="action" value="adjust" hidden></button>
       ${hiddenFields(page)} ${sections(review, t)} ${resetLink(page, t)}
-      ${isEmpty(plan) ? '' : confirmBar(t)}
+      ${isEmpty(plan) && summary === undefined ? '' : bar(page, t)}
       ${isUpToDate ? html`<p class="message">${t.text('up_to_date')}</p>` : ''}
     </form>`;
 }
@@ -164,32 +165,33 @@ function section(
   const title = t.text(`section.${name}`);
   const tickAll = t.text('tick_all', { section: title });
   return html`<section>
-    <header>
-      ${
-        group === undefined
-          ? ''
-          : html`<input type="checkbox" data-tick-all="${group}" aria-label="${tickAll}" />`
-      }
-      <div>
-        <h2>${title} (${rows.length})</h2>
-        <p class="muted">${t.text(`section.${name}.help`)}</p>
-      </div>
-    </header>
-    ${rows}
+    ${
+      group === undefined
+        ? ''
+        : html`<input type="checkbox" data-tick-all="${group}" aria-label="${tickAll}" />`
+    }
+    <details open data-section="${name}">
+      <summary><h2>${title} (${rows.length})</h2></summary>
+      <p class="muted help">${t.text(`section.${name}.help`)}</p>
+      ${rows}
+    </details>
   </section>`;
 }
 
-function confirmBar(t: Translator): Html {
-  return html`<div class="bar">
-    <div>
-      <p class="muted counts" aria-live="polite">
-        ${GROUPS.map(
-          (group) => html`<span data-count="${group}">${t.text(`ticked.${group}`)} <b></b></span>`,
-        )}
-        <span data-count-nothing hidden>${t.text('ticked.nothing')}</span>
-      </p>
-      <p class="loading" role="status" data-applying hidden>${t.text('applying')}</p>
-      <button name="action" value="apply">${t.text('apply')}</button>
-    </div>
+/** Always in sight, wherever the page is scrolled: hence what was done, too. */
+function bar({ plan, summary }: ReviewPage, t: Translator): Html {
+  return html`<div class="bar">${done(summary)} ${isEmpty(plan) ? '' : confirmation(t)}</div>`;
+}
+
+function confirmation(t: Translator): Html {
+  return html`<div>
+    <p class="muted counts" aria-live="polite">
+      ${GROUPS.map(
+        (group) => html`<span data-count="${group}">${t.text(`ticked.${group}`)} <b></b></span>`,
+      )}
+      <span data-count-nothing hidden>${t.text('ticked.nothing')}</span>
+    </p>
+    <p class="loading" role="status" data-applying hidden>${t.text('applying')}</p>
+    <button name="action" value="apply">${t.text('apply')}</button>
   </div>`;
 }

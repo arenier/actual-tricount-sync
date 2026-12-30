@@ -28,7 +28,7 @@ export class Rows {
   link({ box, line, entry, hasUnrelatedNames }: LinkRow): Html {
     const t = this.#t;
     const how = line.isTransfer || line.isLocked ? 'by_hand' : 'corrected';
-    return html`<div class="row">
+    return html`<div class="row" data-row="identical:${line.id}">
       ${this.#box(box, 'links', this.#label(line))}
       <div class="body">
         <div class="sides">
@@ -59,7 +59,7 @@ export class Rows {
     const t = this.#t;
     const { line, payee, shares, kind } = creation;
     const receivers = [...shares].map(([name, share]) => `${name} ${t.money(share)}`).join(', ');
-    return html`<div class="row">
+    return html`<div class="row" data-row="to_tricount:${line.id}">
       ${this.#box(box, 'to_tricount', t.creation(creation))}
       <div class="body">
         ${t.creation(creation)}<br />
@@ -82,7 +82,7 @@ export class Rows {
   }
 
   actualCreation({ box, entry, lookalike, candidates }: ActualCreationRow): Html {
-    return html`<div class="row">
+    return html`<div class="row" data-row="to_actual:${entry.id}">
       ${this.#box(box, 'to_actual', this.#label(entry))}
       <div class="body">
         ${this.#label(entry)}<br /><span class="muted">${this.#entryDetails(entry)}</span>
@@ -98,7 +98,7 @@ export class Rows {
   update({ box, line, entry }: UpdateRow): Html {
     const t = this.#t;
     const change = entry ? t.text('was', { amount: t.signed(line.amount) }) : t.text('deleted');
-    return html`<div class="row">
+    return html`<div class="row" data-row="updates:${line.id}">
       ${this.#box(box, 'updates', this.#label(line))}
       <div class="body">
         ${this.#label(line)}<br /><span class="muted">${t.day(line.day)}, ${change}</span>
@@ -110,7 +110,7 @@ export class Rows {
   pending({ subject, reason, options, candidates }: PendingRow): Html {
     const t = this.#t;
     const isLine = subject.side === 'actual';
-    return html`<div class="row">
+    return html`<div class="row" data-row="pending:${subject.id}">
       <div class="body">
         <span class="side">${isLine ? 'Actual' : 'Tricount'}</span
         ><br />${this.#label(subject)}<br />

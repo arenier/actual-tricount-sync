@@ -32,13 +32,68 @@ function refreshCounts(parent) {
   }
 }
 
+// Every action loads a new page: what follows makes it look like the same one.
+const POSITION = 'position';
+const CLOSED = 'closed';
+
+function rowsInPage() {
+  return [...document.querySelectorAll('[data-row]')].filter((row) => row instanceof HTMLElement);
+}
+
+function rememberPosition() {
+  const tops = rowsInPage()
+    .map((row) => ({ id: row.dataset['row'] ?? '', box: row.getBoundingClientRect() }))
+    .filter(({ box }) => box.height > 0 && box.bottom > 0)
+    .map(({ id, box }) => [id, String(box.top)]);
+  const position = new URLSearchParams([['', String(scrollY)], ...tops]);
+  sessionStorage.setItem(POSITION, position.toString());
+}
+
+/** Rows come and go: the first one that is still there goes back where it was. */
+function restorePosition() {
+  const position = new URLSearchParams(sessionStorage.getItem(POSITION) ?? '');
+  sessionStorage.removeItem(POSITION);
+  const rows = new Map(rowsInPage().map((row) => [row.dataset['row'], row]));
+  const [id, top] = [...position].find(([name]) => rows.has(name)) ?? [];
+  const row = rows.get(id);
+  if (row === undefined) {
+    scrollTo(0, Number(position.get('')));
+  } else {
+    scrollBy(0, row.getBoundingClientRect().top - Number(top));
+  }
+}
+
+function closedSections() {
+  return new Set((sessionStorage.getItem(CLOSED) ?? '').split(' '));
+}
+
+function restoreSections() {
+  const closed = closedSections();
+  for (const section of document.querySelectorAll('details[data-section]')) {
+    if (section instanceof HTMLDetailsElement) {
+      section.open = !closed.has(section.dataset['section'] ?? '');
+      section.addEventListener('toggle', () => {
+        // Read again: a section missing from this page keeps its state.
+        const names = closedSections();
+        names[section.open ? 'delete' : 'add'](section.dataset['section'] ?? '');
+        sessionStorage.setItem(CLOSED, [...names].join(' '));
+      });
+    }
+  }
+}
+
 /** @param {boolean} isApplying */
 function showProgress(isApplying) {
   document.querySelector('[data-applying]')?.toggleAttribute('hidden', !isApplying);
   document.querySelector('.counts')?.toggleAttribute('hidden', isApplying);
+  if (isApplying) {
+    document.querySelector('.bar > .message')?.remove();
+  }
 }
 
 if (form instanceof HTMLFormElement) {
+  restoreSections();
+  restorePosition();
   form.addEventListener('change', ({ target }) => {
     if (target instanceof HTMLSelectElement && target.matches('[data-adjust]')) {
       form.requestSubmit(form.querySelector('button[value="adjust"]'));
@@ -54,6 +109,7 @@ if (form instanceof HTMLFormElement) {
   form.addEventListener('submit', ({ submitter }) => {
     showProgress(submitter instanceof HTMLButtonElement && submitter.value === 'apply');
     document.body.classList.add('busy');
+    rememberPosition();
   });
   // Also runs when the browser restores the page after "Back".
   globalThis.addEventListener('pageshow', () => {
