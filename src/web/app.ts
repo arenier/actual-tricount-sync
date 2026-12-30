@@ -24,7 +24,10 @@ import type { FormState } from './review/review.ts';
 
 const ASSETS = { 'review.css': 'text/css', 'review.js': 'text/javascript' };
 
-type AppSettings = Pick<Settings, 'appPassword' | 'currency' | 'since'>;
+type AppSettings = Pick<
+  Settings,
+  'actualPassword' | 'appPassword' | 'currency' | 'since' | 'tricountToken'
+>;
 
 /** What a request asks to see. */
 interface View {
@@ -81,7 +84,7 @@ class ReviewRoutes {
   constructor(synchronizer: Synchronization, settings: AppSettings) {
     this.#synchronizer = synchronizer;
     this.#settings = settings;
-    this.#formToken = createFormToken(settings.appPassword);
+    this.#formToken = createFormToken(settings.actualPassword, settings.tricountToken);
   }
 
   async open(c: Context): Promise<Response> {

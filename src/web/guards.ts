@@ -1,6 +1,6 @@
 /** Who may use the page, and what a browser may do with it. */
 
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import type { MiddlewareHandler } from 'hono';
 import { basicAuth } from 'hono/basic-auth';
@@ -44,7 +44,10 @@ export function accessGuard(password: string | undefined): MiddlewareHandler {
   });
 }
 
-/** Stops another site from posting the form. Derived from the password, it survives a restart. */
-export function createFormToken(password = randomBytes(32).toString('hex')): string {
-  return digest(password, 'form').toString('hex');
+/**
+ * Stops another site from posting the form. Derived from secrets that only the owner has, so that a
+ * page left open survives a restart: a server that sleeps when idle restarts often.
+ */
+export function createFormToken(...secrets: string[]): string {
+  return digest(JSON.stringify(secrets), 'form').toString('hex');
 }

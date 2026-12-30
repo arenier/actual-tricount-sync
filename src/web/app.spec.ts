@@ -19,6 +19,13 @@ import { createApp } from './app.ts';
 
 const PASSWORD = 'correct horse battery';
 const HOME = 'http://localhost/';
+const SETTINGS = {
+  currency: 'EUR',
+  since: '2026-11-20',
+  actualPassword: 'secret of Actual',
+  tricountToken: 'tEXAMPLE',
+  appPassword: undefined,
+};
 
 class InMemorySynchronizer implements Synchronization {
   entries: Entry[] = [anEntry('Cinema', -1200), anEntry('Bakery', -400)];
@@ -94,7 +101,7 @@ describe('createApp', () => {
 
   beforeEach(() => {
     synchronizer = new InMemorySynchronizer();
-    app = createApp(synchronizer, { currency: 'EUR', since: '2026-11-20', appPassword: undefined });
+    app = createApp(synchronizer, SETTINGS);
   });
 
   async function open(path = '', headers: HeadersInit = {}): Promise<string> {
@@ -302,6 +309,25 @@ describe('createApp', () => {
     await expect(open('?since=2027-01-01').then(boxesOf)).resolves.toStrictEqual({});
   });
 
+  it('accepts after a restart a form opened before it', async () => {
+    const html = await open();
+    app = createApp(synchronizer, SETTINGS);
+    const response = await submit(html, [['action', 'apply']]);
+
+    expect(response.status).toBe(303);
+  });
+
+  it.each([{ actualPassword: 'another' }, { tricountToken: 'tOTHER' }])(
+    'refuses a form opened with other secrets: %o',
+    async (changed) => {
+      const html = await open();
+      app = createApp(synchronizer, { ...SETTINGS, ...changed });
+      const response = await submit(html, [['action', 'apply']]);
+
+      expect(response.status).toBe(403);
+    },
+  );
+
   describe('without a password', () => {
     it('refuses a form that comes from elsewhere', async () => {
       const body = new URLSearchParams([['action', 'apply']]);
@@ -319,7 +345,7 @@ describe('createApp', () => {
   });
 
   describe('with a password', () => {
-    const settings = { currency: 'EUR', since: '2026-11-20', appPassword: PASSWORD };
+    const settings = { ...SETTINGS, appPassword: PASSWORD };
 
     beforeEach(() => {
       app = createApp(synchronizer, settings);
@@ -350,16 +376,6 @@ describe('createApp', () => {
       const response = await app.request(`${HOME}health`);
 
       await expect(response.text()).resolves.toBe('ok');
-    });
-
-    it('accepts after a restart a form opened before it', async () => {
-      const headers = basic(PASSWORD);
-      const [token = ''] = valuesOf(await open('', headers), 'form_token');
-      const body = new URLSearchParams({ form_token: token, action: 'apply' });
-      const restarted = createApp(synchronizer, settings);
-      const response = await restarted.request(HOME, { method: 'POST', headers, body });
-
-      expect(response.status).toBe(303);
     });
   });
 });
