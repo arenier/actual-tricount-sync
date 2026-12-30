@@ -39,11 +39,11 @@ describe('findLookalike', () => {
 
 describe('haveUnrelatedNames', () => {
   it.each([
-    { payee: 'Café Zoé', label: "at CAFE zoe's", expected: false },
-    { payee: 'Frosty', label: 'Ice cream', expected: true },
-    { payee: null, label: 'Ice cream', expected: false },
-  ])('tells $payee and $label apart: $expected', ({ payee, label, expected }) => {
-    const pair = { line: aLine('a', -100, { payee }), entry: anEntry(label, -100) };
+    { title: 'Café Zoé', label: "at CAFE zoe's", expected: false },
+    { title: 'Frosty', label: 'Ice cream', expected: true },
+    { title: null, label: 'Ice cream', expected: false },
+  ])('tells $title and $label apart: $expected', ({ title, label, expected }) => {
+    const pair = { line: aLine('a', -100, { title }), entry: anEntry(label, -100) };
 
     expect(haveUnrelatedNames(pair)).toBe(expected);
   });

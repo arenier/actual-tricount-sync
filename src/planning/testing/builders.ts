@@ -32,7 +32,7 @@ export function aLine(id: string, amount: number, overrides: Partial<Line> = {})
     day: DAY,
     label: 'CARD X0000',
     amount,
-    payee: null,
+    title: null,
     link: null,
     isTransfer: false,
     split: null,
@@ -54,7 +54,7 @@ export function aSplitLine(
 ): Line {
   return aTransfer(id, amount, {
     split: { total, tricountParts: 1 },
-    payee: 'Grocer',
+    title: 'Grocer',
     ...overrides,
   });
 }

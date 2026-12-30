@@ -70,12 +70,12 @@ describe('makePlan', () => {
       );
     });
 
-    it('shares only the payee, never the bank note', () => {
-      const lines = [aSplitLine('a', 1600, -3200), aSplitLine('b', 300, -600, { payee: null })];
+    it('shares only the title, never the bank note', () => {
+      const lines = [aSplitLine('a', 1600, -3200), aSplitLine('b', 300, -600, { title: null })];
 
       expect(planOf({ lines }).tricountCreations).toMatchObject([
-        { payee: 'Grocer', purpose: 'untitled' },
-        { payee: null, purpose: 'untitled' },
+        { title: 'Grocer', purpose: 'untitled' },
+        { title: null, purpose: 'untitled' },
       ]);
     });
 

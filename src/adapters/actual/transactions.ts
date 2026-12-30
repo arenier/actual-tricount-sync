@@ -38,6 +38,16 @@ function firstText(...values: (string | null | undefined)[]): string | undefined
   return values.find((value): value is string => typeof value === 'string' && value.trim() !== '');
 }
 
+/**
+ * What the user typed on the part that feeds the Tricount account. Splitting can copy the note of
+ * the bank there: that one is not for others to read.
+ */
+function typedNoteOf(part: Transaction, { notes }: Transaction): string | undefined {
+  const typed = firstText(part.notes)?.trim();
+  const bankNote = firstText(notes)?.trim();
+  return bankNote !== undefined && typed?.includes(bankNote) === true ? undefined : typed;
+}
+
 /** The bank operation behind some lines, and the operations it is split into. */
 export class Bank {
   readonly #byId: ReadonlyMap<string, Transaction>;
@@ -58,6 +68,7 @@ export class Bank {
     const parts = parent === undefined ? [] : (this.#partsOf.get(parent.id) ?? []);
     // A split operation may have no payee of its own: its parts are then asked.
     const payee = firstText(payeeOf(origin), ...parts.map((part) => payeeOf(part)));
+    const title = payee ?? (parent && counterpart ? typedNoteOf(counterpart, parent) : undefined);
     const split: Split | null = parent
       ? {
           total: parent.amount,
@@ -69,9 +80,9 @@ export class Bank {
       side: 'actual',
       id: transaction.id,
       day: transaction.date,
-      label: firstText(payee, transaction.notes, origin.notes) ?? '',
+      label: firstText(title, transaction.notes, origin.notes) ?? '',
       amount: transaction.amount,
-      payee: payee ?? null,
+      title: title ?? null,
       link: linkOf(transaction),
       isTransfer: transaction.transfer_id !== null,
       split,

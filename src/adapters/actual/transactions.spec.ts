@@ -53,7 +53,7 @@ describe('Bank', () => {
   it('finds the split operation behind a line', () => {
     expect(new Bank([PART], [PARENT, PART]).toLine(LINE)).toMatchObject({
       label: 'Grocer',
-      payee: 'Grocer',
+      title: 'Grocer',
       isTransfer: true,
       split: { total: -3000, tricountParts: 1 },
     });
@@ -73,16 +73,45 @@ describe('Bank', () => {
       'payee.name': 'Shop',
     });
 
-    expect(new Bank([PART], [parent, PART, mine]).toLine(LINE).payee).toBe('Shop');
+    expect(new Bank([PART], [parent, PART, mine]).toLine(LINE).title).toBe('Shop');
   });
 
-  it('shows the bank note of a transfer, without making it a payee to share', () => {
+  it.each([
+    { name: 'the note typed on the part', note: ' Birthday gift ', title: 'Birthday gift' },
+    { name: 'nothing without a note', note: null, title: null },
+    { name: 'nothing from a copy of the bank note', note: 'CHEQUE 123', title: null },
+    {
+      name: 'nothing from a note that holds the one of the bank',
+      note: 'CHEQUE 123 +',
+      title: null,
+    },
+  ])('shares $name when there is no payee', ({ note, title }) => {
+    const parent = { ...PARENT, 'payee.name': null, notes: 'CHEQUE 123' };
+    const part = { ...PART, notes: note };
+
+    expect(new Bank([part], [parent, part]).toLine(LINE).title).toBe(title);
+  });
+
+  it('prefers the payee to the note typed on the part', () => {
+    const part = { ...PART, notes: 'Birthday gift' };
+
+    expect(new Bank([part], [PARENT, part]).toLine(LINE).title).toBe('Grocer');
+  });
+
+  it('never shares the note of another part', () => {
+    const parent = { ...PARENT, 'payee.name': null };
+    const mine = aTransaction('mine', { is_child: true, parent_id: 'parent', notes: 'Private' });
+
+    expect(new Bank([PART], [parent, PART, mine]).toLine(LINE).title).toBeNull();
+  });
+
+  it('shows the bank note of a transfer, without making it a title to share', () => {
     const counterpart = aTransaction('sent', { notes: 'BANK NOTE', ...transferTo(TRICOUNT) });
     const line = { ...LINE, transfer_id: 'sent' };
 
     expect(new Bank([counterpart], []).toLine(line)).toMatchObject({
       label: 'BANK NOTE',
-      payee: null,
+      title: null,
       split: null,
     });
   });

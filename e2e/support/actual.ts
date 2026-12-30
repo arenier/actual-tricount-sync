@@ -13,6 +13,7 @@ export const CARD = 'X0000';
 
 export type Operation =
   | { type: 'split'; date: string; name: string; amount: number; share: number }
+  | { type: 'cheque'; date: string; note?: string; amount: number; share: number }
   | { type: 'transfer'; date: string; note: string; amount: number }
   | { type: 'typed'; date: string; name: string; amount: number }
   | { type: 'rule'; contains: string };
@@ -129,6 +130,19 @@ async function add(operation: Operation, { bank, tricount, category, toTricount 
         [{ date, amount, payee_name: name, notes, subtransactions }],
         { runTransfers: true },
       );
+      break;
+    }
+    case 'cheque': {
+      // No payee: only the part that feeds the Tricount account can say what it was for.
+      const { date, note, amount, share } = operation;
+      const subtransactions = [
+        { amount: amount + share, category, notes: 'My own part' },
+        { amount: -share, payee: toTricount, ...(note === undefined ? {} : { notes: note }) },
+      ];
+      const notes = `CHEQUE ${CARD}`;
+      await api.addTransactions(bank, [{ date, amount, notes, subtransactions }], {
+        runTransfers: true,
+      });
       break;
     }
     case 'transfer': {

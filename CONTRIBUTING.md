@@ -57,7 +57,8 @@ the closest `testing/` folder.
 - **Doubt goes to the user.** An ambiguous case becomes a `Pending`, never a guess.
 - **Never delete nor modify in Tricount.**
 - **The sharing link and the passwords are never shown**, neither in an error nor in a log.
-- **Bank notes never reach Tricount**: its other members would read them.
+- **Bank notes never reach Tricount**: its other members would read them. Only the payee does, or
+  the note typed on the part that feeds the Tricount account.
 
 ## Conventions
 

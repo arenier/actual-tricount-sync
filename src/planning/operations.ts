@@ -39,8 +39,8 @@ export interface Line {
   /** For local display: it may be a bank note, which must never reach Tricount. */
   readonly label: string;
   readonly amount: Cents;
-  /** The only text shared with Tricount. */
-  readonly payee: string | null;
+  /** The only text shared with Tricount: the payee, or what the user typed in its place. */
+  readonly title: string | null;
   /** Id of the linked `Entry`. */
   readonly link: string | null;
   readonly isTransfer: boolean;

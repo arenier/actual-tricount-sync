@@ -30,7 +30,7 @@ const SETTINGS = {
 class InMemorySynchronizer implements Synchronization {
   entries: Entry[] = [anEntry('Cinema', -1200), anEntry('Bakery', -400)];
   lines: Line[] = [
-    aLine('a', -400, { payee: 'Miller' }),
+    aLine('a', -400, { title: 'Miller' }),
     aSplitLine('b', 1600, -3200),
     aTransfer('c', 2000),
   ];
@@ -244,7 +244,7 @@ describe('createApp', () => {
 
   it('ticks the box again once the doubt is settled', async () => {
     synchronizer.entries.push(anEntry('Bread', -500));
-    synchronizer.lines.push(aLine('d', -550, { payee: 'Baker' }));
+    synchronizer.lines.push(aLine('d', -550, { title: 'Baker' }));
     const html = await open();
     const ticked = keysOf(html, (key) => !key.includes('Bread'));
     const settled = await adjust(html, [...ticked, ['pair:d', 'Cinema']]);

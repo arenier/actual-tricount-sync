@@ -28,6 +28,9 @@ goes to its category, the rest is a transfer to that account. Everything is dedu
 | Transfer from your bank account | The page asks: a reimbursement, or an advance? |
 | Plain line with a category | Your share of an expense paid by someone else |
 
+An expense is named after the payee of the bank operation or, without one, after the note of the part
+that goes to the Tricount account.
+
 With more than two members, the part you did not pay for is shared equally between the others.
 
 **Tricount is authoritative.** Changes and deletions made there are applied to Actual. The other way
@@ -127,7 +130,9 @@ docker compose run --rm sync preview
 
 - **The sharing link is a secret.** Whoever has it can read and modify the Tricount. It is never
   printed, not even in error messages.
-- **Bank notes never leave Actual.** Only the payee of a split operation is sent to Tricount.
+- **Bank notes never leave Actual.** An operation is named in Tricount after its payee. Without one,
+  the note you typed on the part that goes to the Tricount account is used: the other members will
+  read it.
 - The page refuses to listen beyond your own computer without a password. Attempts are not rate
   limited, so pick a long one.
 

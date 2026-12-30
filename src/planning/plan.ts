@@ -10,7 +10,7 @@ const NAMESPACE = '3b0c2b9e-6d1f-4c0a-9a55-6f2f0f6b7c11';
 /** Answer to a `Pending`; the "@" keeps it apart from the name of a member. */
 export const ADVANCE = '@advance';
 
-/** Names a creation that has no payee to be named after (`purpose.<value>` in i18n/). */
+/** Names a creation that has no title (`purpose.<value>` in i18n/). */
 export const PURPOSES = ['untitled', 'advance', 'reimbursement'] as const;
 export type Purpose = (typeof PURPOSES)[number];
 
@@ -21,7 +21,7 @@ export interface Creation {
   readonly kind: Kind;
   readonly total: Cents;
   readonly payer: string;
-  readonly payee: string | null;
+  readonly title: string | null;
   /** By member name. */
   readonly shares: ReadonlyMap<string, Cents>;
 }

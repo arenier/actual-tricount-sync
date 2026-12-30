@@ -25,6 +25,21 @@ test('syncs with three members', async ({ world }) => {
   expect(world.tricount.received).toHaveLength(2);
 });
 
+test('names a cheque after the note typed on its shared part', async ({ world }) => {
+  await world.seed(
+    { type: 'cheque', date: '2026-12-03', note: 'Birthday gift', amount: -5000, share: 2500 },
+    { type: 'cheque', date: '2026-12-04', amount: -3000, share: 1500 },
+  );
+  const preview = await world.run('preview');
+  expect(preview.stdout).toContain('Birthday gift');
+
+  expect(await world.run('apply')).toMatchObject({ exitCode: 0, stderr: '' });
+  expect(world.tricount.received).toMatchObject([
+    { description: 'Birthday gift', amount: { value: '-50.00' } },
+    { description: 'Untitled', amount: { value: '-30.00' } },
+  ]);
+});
+
 test('tells apart the gap that precedes the start date', async ({ world }) => {
   await world.seed(
     { type: 'split', date: '2026-10-02', name: 'Garage', amount: -9000, share: 4500 },

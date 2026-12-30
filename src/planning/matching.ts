@@ -57,7 +57,7 @@ function wordsOf(text: string): Set<string> {
 }
 
 function nameOf(operation: Operation): string {
-  return operation.side === 'actual' ? (operation.payee ?? '') : operation.label;
+  return operation.side === 'actual' ? (operation.title ?? '') : operation.label;
 }
 
 /** True when the names share no word; a bare transfer has no name to compare. */

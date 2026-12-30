@@ -168,7 +168,7 @@ describe('toNewEntry', () => {
       kind,
       total,
       payer,
-      payee: null,
+      title: null,
       shares,
     } as const;
     const sent = toNewEntry(creation, 'Grocer', registrySchema.parse(aRegistry()));

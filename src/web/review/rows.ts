@@ -57,7 +57,7 @@ export class Rows {
 
   tricountCreation({ box, creation, lookalike, link, candidates }: TricountCreationRow): Html {
     const t = this.#t;
-    const { line, payee, shares, kind } = creation;
+    const { line, title, shares, kind } = creation;
     const receivers = [...shares].map(([name, share]) => `${name} ${t.money(share)}`).join(', ');
     return html`<div class="row ${asideClass(link)}" data-row="to_tricount:${line.id}">
       ${this.#creationBox(box, 'to_tricount', t.creation(creation), link)}
@@ -68,7 +68,7 @@ export class Rows {
           ${t.text(kind === 'reimbursement' ? 'received_by' : 'shares')} ${receivers}
         </span>
         ${
-          line.label === '' || line.label === payee
+          line.label === '' || line.label === title
             ? ''
             : html`<br /><span class="muted">${t.text('in_actual', { label: line.label })}</span>`
         }

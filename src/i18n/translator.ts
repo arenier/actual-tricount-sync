@@ -49,8 +49,8 @@ export class Translator {
   }
 
   /** The label of an operation created in Tricount: every member will read it. */
-  creation({ payee, purpose }: Creation): string {
-    return payee ?? this.text(`purpose.${purpose}`);
+  creation({ title, purpose }: Creation): string {
+    return title ?? this.text(`purpose.${purpose}`);
   }
 
   reason(reason: Reason): string {

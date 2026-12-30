@@ -44,7 +44,7 @@ function fromSplit(
     kind: isExpense ? 'expense' : 'income',
     total,
     payer: me,
-    payee: line.payee,
+    title: line.title,
     shares: new Map(shares.filter(([, share]) => share !== 0)),
   };
 }
@@ -67,7 +67,7 @@ function fromTransfer(
   }
   if (isSent && answer === ADVANCE) {
     const shares = new Map(splitEvenly(total, others).filter(([, share]) => share !== 0));
-    return { line, purpose: 'advance', kind: 'expense', total, payer: me, payee: null, shares };
+    return { line, purpose: 'advance', kind: 'expense', total, payer: me, title: null, shares };
   }
   const other = others.find((name) => name.toLowerCase() === answer.toLowerCase());
   if (other === undefined) {
@@ -81,7 +81,7 @@ function fromTransfer(
     kind: 'reimbursement',
     total,
     payer,
-    payee: null,
+    title: null,
     shares,
   };
 }
